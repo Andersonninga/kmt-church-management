@@ -1,0 +1,11 @@
+/vendor
+/node_modules
+/public/storage
+/storage/*.key
+/database/database.sqlite
+.env
+.env.backup
+.phpunit.result.cache
+/.phpunit.cache
+/.idea
+/.vscode

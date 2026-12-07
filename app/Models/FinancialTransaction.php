@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class FinancialTransaction extends Model
+{
+    use SoftDeletes;
+
+    protected $fillable = [
+        'type', 'category', 'amount', 'transaction_date', 'reference', 'description',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'decimal:2',
+            'transaction_date' => 'date',
+        ];
+    }
+
+    public function tawi(): BelongsTo
+    {
+        return $this->belongsTo(Tawi::class)->withTrashed();
+    }
+
+    public function jimbo(): BelongsTo
+    {
+        return $this->belongsTo(Jimbo::class)->withTrashed();
+    }
+
+    public function unitName(): string
+    {
+        return $this->tawi?->name ?? ($this->jimbo?->name ? 'Jimbo: '.$this->jimbo->name : '—');
+    }
+
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
+
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->isNational()) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($user) {
+            $q->whereHas('tawi', fn (Builder $t) => $t->visibleTo($user))
+                ->orWhere(fn (Builder $j) => $j->whereNull('tawi_id')->whereHas('jimbo', fn (Builder $jb) => $jb->visibleTo($user)));
+        });
+    }
+}
