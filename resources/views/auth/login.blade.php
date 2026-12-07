@@ -29,8 +29,9 @@
         }
     </script>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-sky-500 via-sky-300 to-sky-100 flex items-center justify-center p-4">
-<div class="w-full max-w-md rounded-xl bg-white p-8 shadow-xl">
+<body class="min-h-screen flex items-center justify-center p-4 bg-sky-900"
+      style="background-image: linear-gradient(rgba(6, 82, 142, 0.70), rgba(2, 36, 63, 0.80)), url('{{ asset('images/login-bg.jpg') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
+<div class="w-full max-w-md rounded-xl bg-white/95 backdrop-blur-sm p-8 shadow-2xl">
     <div class="mb-6 text-center">
         <div class="mb-3 flex justify-end">
             <div class="inline-flex rounded-md border border-slate-300 overflow-hidden text-xs font-semibold">
