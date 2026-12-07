@@ -15,12 +15,14 @@ if [ -z "${APP_KEY}" ] && ! grep -q "^APP_KEY=base64:" .env; then
     php artisan key:generate --force --no-interaction
 fi
 
-# Default to SQLite if no DB_CONNECTION is provided, or use Railway's MySQL variables
+# Default to SQLite if no DB_CONNECTION is provided
 export DB_CONNECTION="${DB_CONNECTION:-sqlite}"
 if [ "${DB_CONNECTION}" = "sqlite" ]; then
-    mkdir -p database
-    touch database/database.sqlite
-    chown -R www-data:www-data database
+    mkdir -p /var/www/html/database
+    export DB_DATABASE="/var/www/html/database/database.sqlite"
+    sed -ri -e 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/' .env
+    sed -ri -e 's|^DB_DATABASE=.*|DB_DATABASE=/var/www/html/database/database.sqlite|' .env
+    touch "${DB_DATABASE}"
 fi
 
 php artisan migrate --force --no-interaction
@@ -28,6 +30,8 @@ php artisan db:seed --force --no-interaction
 php artisan config:clear
 php artisan view:clear
 
-chown -R www-data:www-data storage bootstrap/cache
+# Ensure Apache (www-data) owns and can write to database, storage, and cache AFTER migrate/seed
+chown -R www-data:www-data /var/www/html/database /var/www/html/storage /var/www/html/bootstrap/cache
+chmod -R 775 /var/www/html/database /var/www/html/storage /var/www/html/bootstrap/cache
 
 exec apache2-foreground
