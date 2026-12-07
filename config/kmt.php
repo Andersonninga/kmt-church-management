@@ -45,4 +45,13 @@ return [
         'income' => ['Sadaka', 'Zaka', 'Shukrani', 'Michango ya Ujenzi', 'Harambee', 'Nyingine'],
         'expense' => ['Mishahara', 'Huduma', 'Ujenzi', 'Uendeshaji', 'Misaada', 'Nyingine'],
     ],
+
+    // Meta WhatsApp Cloud API settings (set in .env / Railway Variables)
+    'whatsapp' => [
+        'token' => env('WHATSAPP_TOKEN'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'api_version' => env('WHATSAPP_API_VERSION', 'v21.0'),
+        'template_name' => env('WHATSAPP_TEMPLATE_NAME'), // optional authentication template name
+        'template_lang' => env('WHATSAPP_TEMPLATE_LANG', 'en_US'),
+    ],
 ];

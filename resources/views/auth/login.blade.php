@@ -62,6 +62,11 @@
             <input type="checkbox" name="remember" value="1"> {{ __('Nikumbuke') }}
         </label>
         <button class="w-full rounded-md bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-600">{{ __('Ingia') }}</button>
+
+        <div class="border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
+            Huna akaunti?
+            <a href="{{ route('register') }}" class="font-semibold text-sky-600 hover:underline">Tengeneza Akaunti Mpya</a>
+        </div>
     </form>
 </div>
 </body>
