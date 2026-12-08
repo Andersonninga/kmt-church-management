@@ -8,12 +8,12 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\DioceseController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FinancialTransactionController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HierarchyOptionsController;
 use App\Http\Controllers\JimboController;
 use App\Http\Controllers\LeaderController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProjectController;
-use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\TawiController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\UserController;
@@ -30,16 +30,15 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 
-    Route::get('/register', [RegisterController::class, 'showRegister'])->name('register');
-    Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:10,1');
-    Route::get('/verify-whatsapp', [RegisterController::class, 'showVerify'])->name('verify.whatsapp.show');
-    Route::post('/verify-whatsapp', [RegisterController::class, 'verify'])->middleware('throttle:15,1')->name('verify.whatsapp.submit');
-    Route::post('/verify-whatsapp/resend', [RegisterController::class, 'resend'])->middleware('throttle:5,1')->name('verify.whatsapp.resend');
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+    Route::get('/register/google', [GoogleAuthController::class, 'showComplete'])->name('auth.google.complete');
+    Route::post('/register/google', [GoogleAuthController::class, 'complete'])->middleware('throttle:15,1')->name('auth.google.complete.submit');
 
     Route::prefix('register/options')->name('register.options.')->group(function () {
-        Route::get('/dioceses', [RegisterController::class, 'dioceses'])->name('dioceses');
-        Route::get('/dioceses/{diocese}/majimbo', [RegisterController::class, 'majimbo'])->name('majimbo');
-        Route::get('/majimbo/{jimbo}/tawis', [RegisterController::class, 'tawis'])->name('tawis');
+        Route::get('/dioceses', [GoogleAuthController::class, 'dioceses'])->name('dioceses');
+        Route::get('/dioceses/{diocese}/majimbo', [GoogleAuthController::class, 'majimbo'])->name('majimbo');
+        Route::get('/majimbo/{jimbo}/tawis', [GoogleAuthController::class, 'tawis'])->name('tawis');
     });
 });
 
