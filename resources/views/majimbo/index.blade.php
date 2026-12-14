@@ -28,20 +28,20 @@
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
                 <tr>
-                    <th class="px-3 py-2">Namba</th><th class="px-3 py-2">Jimbo</th><th class="px-3 py-2">Dayosisi</th>
-                    <th class="px-3 py-2">Mkoa / Wilaya</th><th class="px-3 py-2">Kiongozi</th>
-                    <th class="px-3 py-2 text-right">Matawi (hai/jumla)</th><th class="px-3 py-2">Hali</th>
+                    <th class="px-3 py-2 hidden md:table-cell">Namba</th><th class="px-3 py-2">Jimbo</th><th class="px-3 py-2">Dayosisi</th>
+                    <th class="px-3 py-2 hidden md:table-cell">Mkoa / Wilaya</th><th class="px-3 py-2 hidden md:table-cell">Kiongozi</th>
+                    <th class="px-3 py-2 text-right hidden md:table-cell">Matawi (hai/jumla)</th><th class="px-3 py-2">Hali</th>
                 </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                 @forelse ($majimbo as $j)
                     <tr class="hover:bg-slate-50">
-                        <td class="px-3 py-2 font-mono text-xs">{{ $j->code }}</td>
+                        <td class="px-3 py-2 font-mono text-xs hidden md:table-cell">{{ $j->code }}</td>
                         <td class="px-3 py-2"><a href="{{ route('majimbo.show', $j) }}" class="font-medium text-sky-700 hover:underline">{{ $j->name }}</a></td>
                         <td class="px-3 py-2">{{ $j->diocese?->name }}</td>
-                        <td class="px-3 py-2">{{ $j->region }} / {{ $j->district }}</td>
-                        <td class="px-3 py-2">{{ $j->leader_name ?: '—' }}</td>
-                        <td class="px-3 py-2 text-right">{{ $j->active_tawis_count }} / {{ $j->tawis_count }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $j->region }} / {{ $j->district }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $j->leader_name ?: '—' }}</td>
+                        <td class="px-3 py-2 text-right hidden md:table-cell">{{ $j->active_tawis_count }} / {{ $j->tawis_count }}</td>
                         <td class="px-3 py-2"><x-status-badge :active="$j->is_active" /></td>
                     </tr>
                 @empty

@@ -26,9 +26,7 @@
                                 <div class="text-sm text-slate-600">{{ $applicant->phone }}</div>
                             @endif
                         </div>
-                        <span class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium {{ $applicant->approval_status->badgeClasses() }}">
-                            {{ $applicant->approval_status->label() }}
-                        </span>
+                        <x-approval-badge :status="$applicant->approval_status" class="shrink-0" />
                     </div>
 
                     <dl class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">

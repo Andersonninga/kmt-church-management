@@ -30,19 +30,19 @@
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                <tr><th class="px-3 py-2">Jina</th><th class="px-3 py-2">Barua pepe</th><th class="px-3 py-2">Jukumu</th><th class="px-3 py-2">Kitengo</th><th class="px-3 py-2">Idhini</th><th class="px-3 py-2">Hali</th><th class="px-3 py-2"></th></tr>
+                <tr><th class="px-3 py-2">Jina</th><th class="px-3 py-2 hidden md:table-cell">Barua pepe</th><th class="px-3 py-2 hidden md:table-cell">Jukumu</th><th class="px-3 py-2 hidden md:table-cell">Kitengo</th><th class="px-3 py-2">Idhini</th><th class="px-3 py-2 hidden md:table-cell">Hali</th><th class="px-3 py-2"></th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                 @forelse ($users as $u)
                     <tr>
                         <td class="px-3 py-2 font-medium">{{ $u->name }}</td>
-                        <td class="px-3 py-2">{{ $u->email }}</td>
-                        <td class="px-3 py-2 text-xs">{{ $u->role->label() }}</td>
-                        <td class="px-3 py-2">{{ $u->assignmentLabel() }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $u->email }}</td>
+                        <td class="px-3 py-2 text-xs hidden md:table-cell">{{ $u->role->label() }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $u->assignmentLabel() }}</td>
                         <td class="px-3 py-2">
-                            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {{ $u->approval_status->badgeClasses() }}">{{ $u->approval_status->label() }}</span>
+                            <x-approval-badge :status="$u->approval_status" />
                         </td>
-                        <td class="px-3 py-2"><x-status-badge :active="$u->is_active" /></td>
+                        <td class="px-3 py-2 hidden md:table-cell"><x-status-badge :active="$u->is_active" /></td>
                         <td class="px-3 py-2 text-right">
                             @can('update', $u)
                                 <a href="{{ route('users.edit', $u) }}" class="text-xs text-sky-600 hover:underline">Hariri</a>

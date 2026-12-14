@@ -34,20 +34,20 @@
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
                 <tr>
-                    <th class="px-3 py-2">Namba</th><th class="px-3 py-2">Tawi</th><th class="px-3 py-2">Jimbo</th><th class="px-3 py-2">Dayosisi</th>
-                    <th class="px-3 py-2">Mkoa / Wilaya</th><th class="px-3 py-2">Mchungaji</th><th class="px-3 py-2 text-right">Washirika</th><th class="px-3 py-2">Hali</th>
+                    <th class="px-3 py-2 hidden md:table-cell">Namba</th><th class="px-3 py-2">Tawi</th><th class="px-3 py-2">Jimbo</th><th class="px-3 py-2 hidden md:table-cell">Dayosisi</th>
+                    <th class="px-3 py-2 hidden md:table-cell">Mkoa / Wilaya</th><th class="px-3 py-2 hidden md:table-cell">Mchungaji</th><th class="px-3 py-2 text-right hidden md:table-cell">Washirika</th><th class="px-3 py-2">Hali</th>
                 </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                 @forelse ($tawis as $t)
                     <tr class="hover:bg-slate-50">
-                        <td class="px-3 py-2 font-mono text-xs">{{ $t->code }}</td>
+                        <td class="px-3 py-2 font-mono text-xs hidden md:table-cell">{{ $t->code }}</td>
                         <td class="px-3 py-2"><a href="{{ route('tawis.show', $t) }}" class="font-medium text-sky-700 hover:underline">{{ $t->name }}</a></td>
                         <td class="px-3 py-2">{{ $t->jimbo?->name }}</td>
-                        <td class="px-3 py-2">{{ $t->jimbo?->diocese?->name }}</td>
-                        <td class="px-3 py-2">{{ $t->region }} / {{ $t->district }}</td>
-                        <td class="px-3 py-2">{{ $t->leader_name ?: '—' }}</td>
-                        <td class="px-3 py-2 text-right">{{ $t->members_count }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $t->jimbo?->diocese?->name }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $t->region }} / {{ $t->district }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $t->leader_name ?: '—' }}</td>
+                        <td class="px-3 py-2 text-right hidden md:table-cell">{{ $t->members_count }}</td>
                         <td class="px-3 py-2"><x-status-badge :active="$t->is_active" /></td>
                     </tr>
                 @empty

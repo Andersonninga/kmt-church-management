@@ -42,8 +42,11 @@
 <body class="bg-slate-100 text-slate-800 antialiased">
 <div class="min-h-screen flex" x-data="{ nav: false }">
     {{-- Sidebar --}}
-    <aside class="fixed inset-y-0 left-0 z-30 w-64 transform bg-sky-500 transition md:static md:translate-x-0"
-           :class="nav ? 'translate-x-0' : '-translate-x-full'">
+    {{-- The drawer hides itself with plain CSS, so a slow or blocked Alpine CDN
+         cannot leave it parked on top of the page on a phone. Alpine only adds
+         an inline transform to open it, which always wins over the classes. --}}
+    <aside class="fixed inset-y-0 left-0 z-30 w-64 -translate-x-full transform bg-sky-500 transition md:static md:translate-x-0"
+           :style="nav ? 'transform: translateX(0)' : ''">
         <div class="flex items-center gap-3 px-4 py-4 border-b border-sky-400/60">
             <img src="{{ asset('images/kmt-logo.png') }}" alt="KMT Logo" class="h-12 w-12 rounded-full bg-white p-0.5 object-contain shadow-sm shrink-0">
             <div>

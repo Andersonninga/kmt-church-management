@@ -46,7 +46,11 @@ class UserController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        return view('users.index', ['users' => $users]);
+        return view('users.index', [
+            'users' => $users,
+            // The layout composer runs too late for the child section to see it.
+            'pendingApprovalCount' => User::query()->manageableBy($request->user())->awaitingApproval()->count(),
+        ]);
     }
 
     /** Self-registrations waiting for a decision from this administrator. */
