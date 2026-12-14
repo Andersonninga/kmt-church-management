@@ -61,8 +61,14 @@
                     <input name="title" required placeholder="Cheo (mf. Mwenyekiti, Katibu, Mweka Hazina) *" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
                     <input name="phone" placeholder="Simu (hiari)" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
                     <input name="email" type="email" placeholder="Barua pepe (hiari)" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
-                    <input name="term_start" type="date" title="Tarehe ya kuanza" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
-                    <input name="term_end" type="date" title="Tarehe ya kumaliza muda" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600">Tarehe ya Kuanza Uongozi (hiari)</label>
+                        <input name="term_start" type="date" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600">Tarehe ya Kumaliza Muda wa Uongozi (hiari)</label>
+                        <input name="term_end" type="date" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+                    </div>
                     <button class="rounded-md bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-600 md:col-span-2">+ Ongeza Kiongozi wa Idara</button>
                 </form>
             @endcan
