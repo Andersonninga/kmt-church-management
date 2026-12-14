@@ -18,15 +18,17 @@
                     @if ($entry->event === 'updated' && $entry->new_values)
                         <details class="mt-1 text-xs">
                             <summary class="cursor-pointer text-slate-500">Mabadiliko</summary>
-                            <table class="mt-1 text-xs">
-                                @foreach ($entry->new_values as $field => $newValue)
-                                    <tr>
-                                        <td class="pr-3 font-medium text-slate-600">{{ $field }}</td>
-                                        <td class="pr-3 text-red-700 line-through">{{ is_scalar($entry->old_values[$field] ?? null) ? $entry->old_values[$field] : '—' }}</td>
-                                        <td class="text-sky-600">{{ is_scalar($newValue) ? $newValue : json_encode($newValue) }}</td>
-                                    </tr>
-                                @endforeach
-                            </table>
+                            <div class="overflow-x-auto">
+                                <table class="mt-1 text-xs">
+                                    @foreach ($entry->new_values as $field => $newValue)
+                                        <tr>
+                                            <td class="pr-3 font-medium text-slate-600">{{ $field }}</td>
+                                            <td class="pr-3 text-red-700 line-through">{{ is_scalar($entry->old_values[$field] ?? null) ? $entry->old_values[$field] : '—' }}</td>
+                                            <td class="text-sky-600">{{ is_scalar($newValue) ? $newValue : json_encode($newValue) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </table>
+                            </div>
                         </details>
                     @endif
                 </li>

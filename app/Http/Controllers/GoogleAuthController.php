@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ApprovalStatus;
 use App\Enums\UserRole;
 use App\Models\Diocese;
 use App\Models\Jimbo;
@@ -13,7 +14,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use App\Notifications\AccountAwaitingApprovalNotification;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +27,10 @@ use Illuminate\View\View;
  */
 class GoogleAuthController extends Controller
 {
+    public const PENDING_MESSAGE = 'Ombi lako limepokelewa. Akaunti yako inasubiri idhini ya msimamizi, na utapata barua pepe mara itakapoidhinishwa.';
+
+    public const REJECTED_MESSAGE = 'Ombi lako la kujiunga halikukubaliwa. Wasiliana na msimamizi wa ngazi yako.';
+
     public const SELF_ROLES = [
         UserRole::DioceseAdmin,
         UserRole::JimboAdmin,
@@ -110,6 +117,14 @@ class GoogleAuthController extends Controller
             ->first();
 
         if ($user) {
+            if ($user->isPendingApproval()) {
+                return redirect()->route('login')->with('info', self::PENDING_MESSAGE);
+            }
+
+            if ($user->isRejected()) {
+                return redirect()->route('login')->with('error', self::REJECTED_MESSAGE);
+            }
+
             if (! $user->is_active) {
                 return redirect()->route('login')->with('error', 'Akaunti yako imesitishwa. Wasiliana na msimamizi.');
             }
@@ -196,6 +211,9 @@ class GoogleAuthController extends Controller
         $assignment = ['diocese_id' => null, 'jimbo_id' => null, 'tawi_id' => null];
         $assignment[$role->unitColumn()] = $unit->getKey();
 
+        // Google proves who the person is, not that the church has given them
+        // authority over a unit. The account stays dormant until an
+        // administrator above that unit approves it.
         $user = User::create([
             'name' => $data['name'],
             'email' => $pending['email'],
@@ -205,19 +223,18 @@ class GoogleAuthController extends Controller
             'password' => Str::random(32),
             'has_custom_password' => false,
             'role' => $role,
-            'is_active' => true,
-            'last_login_at' => now(),
+            'is_active' => false,
+            'approval_status' => ApprovalStatus::Pending,
         ] + $assignment);
 
         $request->session()->forget('google_pending_registration');
-        Auth::login($user, true);
-        $request->session()->regenerate();
 
-        $this->audit->log('auth.registered_google', $user,
-            "{$user->name} amejisajili na kuthibitishwa na Google ({$user->email}) kwenye {$user->assignmentLabel()}.");
+        $this->audit->log('auth.registration_requested', $user,
+            "{$user->name} ({$user->email}) ameomba akaunti ya {$role->label()} kwenye {$user->assignmentLabel()}. Inasubiri idhini.");
 
-        return redirect()->route('password.setup')
-            ->with('success', 'Akaunti yako imethibitishwa kupitia Google! Sasa weka nenosiri lako la kuingia.');
+        $this->notifyApprovers($user);
+
+        return redirect()->route('login')->with('info', self::PENDING_MESSAGE);
     }
 
     // ------------------------------------------------------------------ Public active unit options
@@ -241,6 +258,19 @@ class GoogleAuthController extends Controller
         return response()->json(
             Tawi::query()->active()->where('jimbo_id', $jimbo->id)->orderBy('name')->get(['id', 'code', 'name'])
         );
+    }
+
+    /** Email the administrators who can act on this request; never block registration on mail. */
+    private function notifyApprovers(User $applicant): void
+    {
+        try {
+            $approvers = User::approversFor($applicant);
+            if ($approvers->isNotEmpty()) {
+                Notification::send($approvers, new AccountAwaitingApprovalNotification($applicant));
+            }
+        } catch (\Throwable $e) {
+            Log::error('Could not notify approvers for user '.$applicant->id.': '.$e->getMessage());
+        }
     }
 
     private function isConfigured(): bool

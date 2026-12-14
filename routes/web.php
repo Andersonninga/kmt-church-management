@@ -149,6 +149,9 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // ---------------------------------------------------------------- Users & assignments
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/users/pending', [UserController::class, 'pending'])->name('users.pending');
+    Route::post('/users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');
+    Route::post('/users/{user}/reject', [UserController::class, 'reject'])->name('users.reject');
     Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
     Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');

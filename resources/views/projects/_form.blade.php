@@ -50,7 +50,7 @@
             <x-field name="budget" type="number" step="0.01" min="0" label="Bajeti (TZS)" :value="$project->budget" />
             <x-field name="manager_name" label="Msimamizi wa Mradi" :value="$project->manager_name" />
             <x-field name="manager_phone" label="Simu ya Msimamizi" :value="$project->manager_phone" />
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <x-field name="start_date" type="date" label="Tarehe ya Kuanza" :value="$project->start_date" />
                 <x-field name="end_date" type="date" label="Tarehe ya Kukamilika" :value="$project->end_date" />
             </div>

@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -71,6 +72,14 @@ class AppServiceProvider extends ServiceProvider
 
         Mail::extend('brevo', fn (array $config) => new BrevoApiTransport((string) ($config['key'] ?? env('BREVO_API_KEY', ''))));
         Mail::extend('resend', fn (array $config) => new ResendApiTransport((string) ($config['key'] ?? env('RESEND_API_KEY', ''))));
+
+        // Badge on the sidebar: how many self-registrations this admin can decide.
+        View::composer('layouts.app', function ($view) {
+            $user = auth()->user();
+            $view->with('pendingApprovalCount', $user && $user->assignableRoles() !== []
+                ? User::query()->manageableBy($user)->awaitingApproval()->count()
+                : 0);
+        });
 
         Paginator::useTailwind();
     }
