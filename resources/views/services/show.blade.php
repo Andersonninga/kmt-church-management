@@ -59,26 +59,28 @@
             @if ($service->offerings->isEmpty())
                 <p class="text-sm text-slate-500">Hakuna sadaka zilizorekodiwa kwenye ibada hii.</p>
             @else
-                <table class="min-w-full text-sm">
-                    <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                    <tr><th class="px-3 py-2">Aina ya Sadaka</th><th class="px-3 py-2">Maelezo</th><th class="px-3 py-2 text-right">Kiasi (TZS)</th></tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                    @foreach ($service->offerings as $o)
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
+                        <tr><th class="px-3 py-2">Aina ya Sadaka</th><th class="px-3 py-2">Maelezo</th><th class="px-3 py-2 text-right">Kiasi (TZS)</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                        @foreach ($service->offerings as $o)
+                            <tr>
+                                <td class="px-3 py-2 font-medium">{{ $o->offering_type }}</td>
+                                <td class="px-3 py-2 text-xs text-slate-500">{{ $o->notes ?: '—' }}</td>
+                                <td class="px-3 py-2 text-right font-semibold text-sky-700">{{ number_format((float) $o->amount, 2) }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                        <tfoot class="border-t-2 border-slate-200 font-bold">
                         <tr>
-                            <td class="px-3 py-2 font-medium">{{ $o->offering_type }}</td>
-                            <td class="px-3 py-2 text-xs text-slate-500">{{ $o->notes ?: '—' }}</td>
-                            <td class="px-3 py-2 text-right font-semibold text-sky-700">{{ number_format((float) $o->amount, 2) }}</td>
+                            <td colspan="2" class="px-3 py-2 text-right">Jumla Kuu</td>
+                            <td class="px-3 py-2 text-right text-sky-700">{{ number_format($totalOfferings, 2) }}</td>
                         </tr>
-                    @endforeach
-                    </tbody>
-                    <tfoot class="border-t-2 border-slate-200 font-bold">
-                    <tr>
-                        <td colspan="2" class="px-3 py-2 text-right">Jumla Kuu</td>
-                        <td class="px-3 py-2 text-right text-sky-700">{{ number_format($totalOfferings, 2) }}</td>
-                    </tr>
-                    </tfoot>
-                </table>
+                        </tfoot>
+                    </table>
+                </div>
             @endif
         </x-card>
 

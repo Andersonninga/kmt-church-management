@@ -47,7 +47,21 @@ class PasswordManagementTest extends TestCase
             'diocese_id' => $tawi->jimbo->diocese_id,
             'jimbo_id' => $tawi->jimbo_id,
             'tawi_id' => $tawi->id,
-        ])->assertRedirect(route('password.setup'));
+        ])->assertRedirect(route('login'));
+
+        // An administrator has to clear the request before the account works.
+        $applicant = User::query()->where('email', 'neema@gmail.com')->firstOrFail();
+        $approver = User::factory()->create([
+            'role' => \App\Enums\UserRole::SuperAdmin,
+            'approval_status' => \App\Enums\ApprovalStatus::Approved,
+        ]);
+        $this->actingAs($approver)->post(route('users.approve', $applicant))->assertRedirect();
+        auth()->logout();
+
+        // Now the Google sign-in goes through and lands on password setup.
+        $this->get(route('auth.google.redirect'));
+        $this->get(route('auth.google.callback', ['code' => 'code-2', 'state' => session('google_oauth_state')]))
+            ->assertRedirect(route('password.setup'));
 
         $this->get(route('password.setup'))->assertOk();
 

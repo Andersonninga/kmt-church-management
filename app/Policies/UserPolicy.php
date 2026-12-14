@@ -20,4 +20,10 @@ class UserPolicy
     {
         return $user->canManageUser($target);
     }
+
+    /** Act on a self-registration that is still waiting for a decision. */
+    public function approve(User $user, User $target): bool
+    {
+        return $target->isPendingApproval() && $user->canManageUser($target);
+    }
 }

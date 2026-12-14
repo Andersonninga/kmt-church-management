@@ -69,20 +69,22 @@
                             <a href="{{ route('members.create', ['tawi_id' => $tawi->id]) }}" class="rounded-md bg-sky-500 px-3 py-1 text-xs font-semibold text-white">+ Sajili Mshirika</a>
                         @endif
                     </x-slot:actions>
-                    <table class="min-w-full text-sm">
-                        <tbody class="divide-y divide-slate-100">
-                        @forelse ($recentMembers as $m)
-                            <tr>
-                                <td class="py-2 font-mono text-xs">{{ $m->membership_number }}</td>
-                                <td class="py-2">{{ $m->fullName() }}</td>
-                                <td class="py-2 text-xs text-slate-500">{{ $m->gender === 'male' ? 'Me' : 'Ke' }}</td>
-                                <td class="py-2 text-xs text-slate-500">{{ $m->phone }}</td>
-                            </tr>
-                        @empty
-                            <tr><td class="py-3 text-slate-500">Hakuna washirika waliosajiliwa.</td></tr>
-                        @endforelse
-                        </tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm">
+                            <tbody class="divide-y divide-slate-100">
+                            @forelse ($recentMembers as $m)
+                                <tr>
+                                    <td class="py-2 font-mono text-xs">{{ $m->membership_number }}</td>
+                                    <td class="py-2">{{ $m->fullName() }}</td>
+                                    <td class="py-2 text-xs text-slate-500">{{ $m->gender === 'male' ? 'Me' : 'Ke' }}</td>
+                                    <td class="py-2 text-xs text-slate-500">{{ $m->phone }}</td>
+                                </tr>
+                            @empty
+                                <tr><td class="py-3 text-slate-500">Hakuna washirika waliosajiliwa.</td></tr>
+                            @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </x-card>
 
                 <x-card title="Miamala ya Fedha ya Karibuni">
@@ -92,21 +94,23 @@
                             <a href="{{ route('finance.create', ['tawi_id' => $tawi->id]) }}" class="rounded-md bg-sky-500 px-3 py-1 text-xs font-semibold text-white">+ Rekodi Muamala</a>
                         @endif
                     </x-slot:actions>
-                    <table class="min-w-full text-sm">
-                        <tbody class="divide-y divide-slate-100">
-                        @forelse ($recentTransactions as $tx)
-                            <tr>
-                                <td class="py-2 text-xs">{{ $tx->transaction_date?->format('d/m/Y') }}</td>
-                                <td class="py-2">{{ $tx->category }}</td>
-                                <td class="py-2 text-right {{ $tx->type === 'income' ? 'text-sky-600' : 'text-red-700' }}">
-                                    {{ $tx->type === 'income' ? '+' : '−' }}{{ number_format((float) $tx->amount, 2) }}
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td class="py-3 text-slate-500">Hakuna miamala iliyorekodiwa.</td></tr>
-                        @endforelse
-                        </tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm">
+                            <tbody class="divide-y divide-slate-100">
+                            @forelse ($recentTransactions as $tx)
+                                <tr>
+                                    <td class="py-2 text-xs">{{ $tx->transaction_date?->format('d/m/Y') }}</td>
+                                    <td class="py-2">{{ $tx->category }}</td>
+                                    <td class="py-2 text-right {{ $tx->type === 'income' ? 'text-sky-600' : 'text-red-700' }}">
+                                        {{ $tx->type === 'income' ? '+' : '−' }}{{ number_format((float) $tx->amount, 2) }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td class="py-3 text-slate-500">Hakuna miamala iliyorekodiwa.</td></tr>
+                            @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </x-card>
             @endif
 

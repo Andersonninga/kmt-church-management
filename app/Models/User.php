@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ApprovalStatus;
 use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,6 +23,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'email', 'google_id', 'email_verified_at', 'phone', 'password', 'has_custom_password', 'role',
         'diocese_id', 'jimbo_id', 'tawi_id', 'is_active',
+        'approval_status', 'approval_decided_at', 'approval_decided_by', 'approval_note',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -35,6 +37,8 @@ class User extends Authenticatable
             'has_custom_password' => 'boolean',
             'role' => UserRole::class,
             'is_active' => 'boolean',
+            'approval_status' => ApprovalStatus::class,
+            'approval_decided_at' => 'datetime',
         ];
     }
 
@@ -53,6 +57,79 @@ class User extends Authenticatable
     public function tawi(): BelongsTo
     {
         return $this->belongsTo(Tawi::class, 'tawi_id');
+    }
+
+    /** The administrator who approved or rejected this account. */
+    public function approvalDecidedBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'approval_decided_by');
+    }
+
+    // ------------------------------------------------------------------ approval
+
+    public function isPendingApproval(): bool
+    {
+        return $this->approval_status === ApprovalStatus::Pending;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->approval_status === ApprovalStatus::Approved;
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->approval_status === ApprovalStatus::Rejected;
+    }
+
+    /** Approved AND not suspended — the only state allowed to sign in. */
+    public function canSignIn(): bool
+    {
+        return $this->is_active && $this->isApproved();
+    }
+
+    public function scopeAwaitingApproval(Builder $query): Builder
+    {
+        return $query->where('approval_status', ApprovalStatus::Pending->value);
+    }
+
+    /**
+     * Active administrators allowed to approve (or reject) this account —
+     * the exact inverse of canAssign(): national admins always, plus the
+     * admins of the units above the one being requested.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, self>
+     */
+    public static function approversFor(self $applicant): \Illuminate\Database\Eloquent\Collection
+    {
+        $nationalRoles = [UserRole::SuperAdmin->value, UserRole::NationalAdmin->value];
+
+        $query = self::query()
+            ->where('is_active', true)
+            ->where('approval_status', ApprovalStatus::Approved->value)
+            ->whereKeyNot($applicant->getKey());
+
+        return $query->where(function (Builder $w) use ($applicant, $nationalRoles) {
+            $w->whereIn('role', $nationalRoles);
+
+            $tawi = $applicant->role === UserRole::TawiAdmin ? $applicant->tawi()->with('jimbo')->first() : null;
+
+            $dioceseId = match ($applicant->role) {
+                UserRole::JimboAdmin => $applicant->jimbo?->diocese_id,
+                UserRole::TawiAdmin => $tawi?->jimbo?->diocese_id,
+                default => null,
+            };
+
+            if ($dioceseId !== null) {
+                $w->orWhere(fn (Builder $q) => $q->where('role', UserRole::DioceseAdmin->value)
+                    ->where('diocese_id', $dioceseId));
+            }
+
+            if ($tawi?->jimbo_id !== null) {
+                $w->orWhere(fn (Builder $q) => $q->where('role', UserRole::JimboAdmin->value)
+                    ->where('jimbo_id', $tawi->jimbo_id));
+            }
+        })->get();
     }
 
     // ------------------------------------------------------------------ role helpers

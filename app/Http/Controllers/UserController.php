@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ApprovalStatus;
 use App\Enums\UserRole;
 use App\Models\Diocese;
 use App\Models\Jimbo;
 use App\Models\Tawi;
 use App\Models\User;
+use App\Notifications\AccountApprovalDecisionNotification;
 use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -44,7 +46,80 @@ class UserController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        return view('users.index', ['users' => $users]);
+        return view('users.index', [
+            'users' => $users,
+            // The layout composer runs too late for the child section to see it.
+            'pendingApprovalCount' => User::query()->manageableBy($request->user())->awaitingApproval()->count(),
+        ]);
+    }
+
+    /** Self-registrations waiting for a decision from this administrator. */
+    public function pending(Request $request): View
+    {
+        $this->authorize('viewAny', User::class);
+
+        $pending = User::query()
+            ->manageableBy($request->user())
+            ->awaitingApproval()
+            ->with(['diocese:id,name', 'jimbo:id,name', 'tawi:id,name'])
+            ->orderBy('created_at')
+            ->paginate(25);
+
+        return view('users.pending', ['pending' => $pending]);
+    }
+
+    public function approve(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('approve', $user);
+
+        $user->forceFill([
+            'approval_status' => ApprovalStatus::Approved,
+            'approval_decided_at' => now(),
+            'approval_decided_by' => $request->user()->id,
+            'approval_note' => null,
+            'is_active' => true,
+        ])->save();
+
+        $this->audit->log('user.approved', $user,
+            "Akaunti ya {$user->name} ({$user->role->label()} — {$user->assignmentLabel()}) imeidhinishwa na {$request->user()->name}.");
+
+        $this->notifyApplicant($user, true, null);
+
+        return back()->with('success', "Akaunti ya {$user->name} imeidhinishwa. Sasa anaweza kuingia.");
+    }
+
+    public function reject(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('approve', $user);
+
+        $data = $request->validate([
+            'approval_note' => ['nullable', 'string', 'max:500'],
+        ], [], ['approval_note' => 'sababu']);
+
+        $user->forceFill([
+            'approval_status' => ApprovalStatus::Rejected,
+            'approval_decided_at' => now(),
+            'approval_decided_by' => $request->user()->id,
+            'approval_note' => $data['approval_note'] ?? null,
+            'is_active' => false,
+        ])->save();
+
+        $this->audit->log('user.rejected', $user,
+            "Ombi la akaunti la {$user->name} ({$user->email}) limekataliwa na {$request->user()->name}.");
+
+        $this->notifyApplicant($user, false, $data['approval_note'] ?? null);
+
+        return back()->with('success', "Ombi la {$user->name} limekataliwa.");
+    }
+
+    /** Mail failures must never undo a decision that is already saved. */
+    private function notifyApplicant(User $user, bool $approved, ?string $note): void
+    {
+        try {
+            $user->notify(new AccountApprovalDecisionNotification($approved, $note));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function create(Request $request): View

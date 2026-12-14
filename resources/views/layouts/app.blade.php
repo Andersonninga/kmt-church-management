@@ -42,8 +42,11 @@
 <body class="bg-slate-100 text-slate-800 antialiased">
 <div class="min-h-screen flex" x-data="{ nav: false }">
     {{-- Sidebar --}}
-    <aside class="fixed inset-y-0 left-0 z-30 w-64 transform bg-sky-500 transition md:static md:translate-x-0"
-           :class="nav ? 'translate-x-0' : '-translate-x-full'">
+    {{-- The drawer hides itself with plain CSS, so a slow or blocked Alpine CDN
+         cannot leave it parked on top of the page on a phone. Alpine only adds
+         an inline transform to open it, which always wins over the classes. --}}
+    <aside class="fixed inset-y-0 left-0 z-30 w-64 -translate-x-full transform bg-sky-500 transition md:static md:translate-x-0"
+           :style="nav ? 'transform: translateX(0)' : ''">
         <div class="flex items-center gap-3 px-4 py-4 border-b border-sky-400/60">
             <img src="{{ asset('images/kmt-logo.png') }}" alt="KMT Logo" class="h-12 w-12 rounded-full bg-white p-0.5 object-contain shadow-sm shrink-0">
             <div>
@@ -51,7 +54,7 @@
                 <div class="text-xs text-sky-50">{{ __('Kanisa la Mennonite Tanzania') }}</div>
             </div>
         </div>
-        <nav class="space-y-1 p-3">
+        <nav class="space-y-1 overflow-y-auto p-3" style="max-height:calc(100vh - 5rem)" @click="nav = false">
             <a href="{{ route('organization.dashboard') }}" class="{{ $navClass(request()->routeIs('organization.dashboard')) }}">
                 🏛️ {{ $authUser->isNational() ? __('Dashibodi ya Muundo wa Taifa') : __('Muundo wa Kanisa') }}
             </a>
@@ -92,7 +95,13 @@
 
             <div class="pt-3 pb-1 px-3 text-[11px] uppercase tracking-wider text-sky-100">{{ __('Mfumo') }}</div>
             @can('viewAny', App\Models\User::class)
-                <a href="{{ route('users.index') }}" class="{{ $navClass(request()->routeIs('users.*')) }}">🔐 {{ __('Watumiaji / Users') }}</a>
+                <a href="{{ route('users.index') }}" class="{{ $navClass(request()->routeIs('users.index') || request()->routeIs('users.create') || request()->routeIs('users.edit')) }}">🔐 {{ __('Watumiaji / Users') }}</a>
+                <a href="{{ route('users.pending') }}" class="{{ $navClass(request()->routeIs('users.pending')) }}">
+                    <span>⏳ {{ __('Maombi ya Akaunti') }}</span>
+                    @if (($pendingApprovalCount ?? 0) > 0)
+                        <span class="ml-auto inline-flex min-w-[1.25rem] justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[11px] font-bold text-amber-950">{{ $pendingApprovalCount }}</span>
+                    @endif
+                </a>
             @endcan
             @can('viewAuditLogs')
                 <a href="{{ route('audit-logs.index') }}" class="{{ $navClass(request()->routeIs('audit-logs.*')) }}">📜 {{ __('Kumbukumbu za Ukaguzi') }}</a>
@@ -103,23 +112,23 @@
     <div x-show="nav" x-cloak @click="nav=false" class="fixed inset-0 z-20 bg-black/40 md:hidden"></div>
 
     <div class="flex-1 min-w-0">
-        <header class="flex items-center justify-between bg-white px-4 py-3 shadow-sm md:px-6">
-            <div class="flex items-center gap-3">
-                <button type="button" class="md:hidden rounded border px-2 py-1" @click="nav = !nav">☰</button>
-                <h1 class="text-lg font-semibold text-slate-800">@yield('title', 'Dashibodi')</h1>
+        <header class="flex items-center justify-between gap-2 bg-white px-3 py-3 shadow-sm sm:px-4 md:px-6">
+            <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+                <button type="button" class="md:hidden shrink-0 rounded border px-2 py-1" @click.stop="nav = !nav">☰</button>
+                <h1 class="truncate text-base font-semibold text-slate-800 sm:text-lg">@yield('title', 'Dashibodi')</h1>
             </div>
-            <div class="flex items-center gap-4 text-sm">
+            <div class="flex shrink-0 items-center gap-2 text-sm sm:gap-4">
                 <div class="inline-flex rounded-md border border-slate-300 overflow-hidden text-xs font-semibold">
                     <a href="{{ route('locale.switch', 'sw') }}" class="px-2.5 py-1 {{ app()->getLocale() === 'sw' ? 'bg-sky-500 text-white' : 'bg-white text-slate-600 hover:bg-slate-50' }}">SW</a>
                     <a href="{{ route('locale.switch', 'en') }}" class="px-2.5 py-1 {{ app()->getLocale() === 'en' ? 'bg-sky-500 text-white' : 'bg-white text-slate-600 hover:bg-slate-50' }}">EN</a>
                 </div>
-                <div class="text-right">
-                    <div class="font-medium">{{ $authUser->name }}</div>
-                    <div class="text-xs text-slate-500">{{ $authUser->role->label() }} · {{ $authUser->assignmentLabel() }}</div>
+                <div class="hidden max-w-[16rem] text-right lg:block">
+                    <div class="truncate font-medium">{{ $authUser->name }}</div>
+                    <div class="truncate text-xs text-slate-500">{{ $authUser->role->label() }} · {{ $authUser->assignmentLabel() }}</div>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button class="rounded-md border border-slate-300 px-3 py-1.5 text-slate-600 hover:bg-slate-50">{{ __('Toka') }}</button>
+                    <button class="rounded-md border border-slate-300 px-2.5 py-1.5 text-slate-600 hover:bg-slate-50 sm:px-3">{{ __('Toka') }}</button>
                 </form>
             </div>
         </header>

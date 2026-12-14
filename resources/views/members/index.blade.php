@@ -18,17 +18,17 @@
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                <tr><th class="px-3 py-2">Namba</th><th class="px-3 py-2">Jina</th><th class="px-3 py-2">Jinsia</th><th class="px-3 py-2">Tawi</th><th class="px-3 py-2">Jimbo</th><th class="px-3 py-2">Dayosisi</th><th class="px-3 py-2">Simu</th></tr>
+                <tr><th class="px-3 py-2 hidden md:table-cell">Namba</th><th class="px-3 py-2">Jina</th><th class="px-3 py-2 hidden md:table-cell">Jinsia</th><th class="px-3 py-2">Tawi</th><th class="px-3 py-2 hidden md:table-cell">Jimbo</th><th class="px-3 py-2 hidden md:table-cell">Dayosisi</th><th class="px-3 py-2">Simu</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                 @forelse ($members as $m)
                     <tr>
-                        <td class="px-3 py-2 font-mono text-xs">{{ $m->membership_number }}</td>
+                        <td class="px-3 py-2 font-mono text-xs hidden md:table-cell">{{ $m->membership_number }}</td>
                         <td class="px-3 py-2 font-medium">{{ $m->fullName() }}</td>
-                        <td class="px-3 py-2">{{ $m->gender === 'male' ? 'Me' : 'Ke' }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $m->gender === 'male' ? 'Me' : 'Ke' }}</td>
                         <td class="px-3 py-2">{{ $m->tawi?->name ?? '— (Moja kwa moja Jimboni)' }}</td>
-                        <td class="px-3 py-2">{{ $m->resolvedJimbo()?->name }}</td>
-                        <td class="px-3 py-2">{{ $m->resolvedJimbo()?->diocese?->name }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $m->resolvedJimbo()?->name }}</td>
+                        <td class="px-3 py-2 hidden md:table-cell">{{ $m->resolvedJimbo()?->diocese?->name }}</td>
                         <td class="px-3 py-2">{{ $m->phone }}</td>
                     </tr>
                 @empty
