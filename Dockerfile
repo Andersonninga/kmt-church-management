@@ -7,8 +7,9 @@ RUN apt-get update && apt-get install -y \
     libsqlite3-dev \
     libonig-dev \
     && docker-php-ext-install pdo_mysql pdo_sqlite mbstring zip \
-    && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
+
+RUN a2dismod mpm_event mpm_worker || true; a2enmod mpm_prefork rewrite
 
 # Serve Laravel from /var/www/html/public
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
