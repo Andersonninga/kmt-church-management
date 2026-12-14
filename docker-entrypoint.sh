@@ -2,8 +2,8 @@
 set -e
 
 PORT="${PORT:-8080}"
-sed -ri -e "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
-sed -ri -e "s/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/g" /etc/apache2/sites-available/000-default.conf
+sed -ri -e "s/^Listen [0-9]+/Listen ${PORT}/g" /etc/apache2/ports.conf
+sed -ri -e "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/g" /etc/apache2/sites-available/000-default.conf
 
 APP_DIR=/var/www/html
 
@@ -82,5 +82,14 @@ if [ "${PERSISTENT}" = "1" ]; then
     chown -R www-data:www-data "${DATA_DIR}"
     chmod -R 775 "${DATA_DIR}"
 fi
+
+# Ensure only mpm_prefork is loaded at runtime (guards against Railway/OCI whiteout quirks)
+echo "[kmt] Apache MPMs before cleanup:"
+ls -la /etc/apache2/mods-enabled/ | grep -i mpm || true
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* /etc/apache2/mods-enabled/mpm_itk.*
+a2enmod mpm_prefork >/dev/null 2>&1 || true
+echo "[kmt] Apache MPMs after cleanup:"
+ls -la /etc/apache2/mods-enabled/ | grep -i mpm || true
+apache2ctl -t || grep -rn "mod_mpm_" /etc/apache2/ 2>/dev/null || true
 
 exec apache2-foreground
