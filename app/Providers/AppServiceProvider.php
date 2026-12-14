@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Mail\BrevoApiTransport;
+use App\Mail\ResendApiTransport;
 use App\Models\AuditLog;
 use App\Models\ChurchService;
 use App\Models\Diocese;
@@ -27,6 +29,7 @@ use App\Policies\UserPolicy;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -65,6 +68,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
 
         Gate::define('viewAuditLogs', fn (User $user) => $user->isNational());
+
+        Mail::extend('brevo', fn (array $config) => new BrevoApiTransport((string) ($config['key'] ?? env('BREVO_API_KEY', ''))));
+        Mail::extend('resend', fn (array $config) => new ResendApiTransport((string) ($config['key'] ?? env('RESEND_API_KEY', ''))));
 
         Paginator::useTailwind();
     }

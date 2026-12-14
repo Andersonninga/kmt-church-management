@@ -40,12 +40,14 @@ class PasswordResetController extends Controller
         try {
             $status = Password::sendResetLink(['email' => $email]);
         } catch (\Throwable $e) {
-            Log::error('Password reset email failed: '.$e->getMessage());
+            $logLine = sprintf('Password reset email failed (%s): %s', get_class($e), $e->getMessage());
+            Log::error($logLine);
+            try {
+                Log::channel('stderr')->error($logLine);
+            } catch (\Throwable) {
+            }
 
-            return back()->withInput()->with(
-                'error',
-                'Imeshindikana kutuma barua pepe ya kurejesha nenosiri. Hakikisha mipangilio ya barua pepe (SMTP) imewekwa sawa au wasiliana na msimamizi.'
-            );
+            return back()->withInput()->with('error', $this->describeMailError($e));
         }
 
         return match ($status) {
@@ -102,5 +104,24 @@ class PasswordResetController extends Controller
         return back()->withInput($request->only('email'))->withErrors([
             'email' => 'Link ya kurejesha nenosiri si sahihi au muda wake umeisha. Tafadhali omba link mpya.',
         ]);
+    }
+
+    private function describeMailError(\Throwable $e): string
+    {
+        $msg = preg_replace('/:\/\/([^:\s]+):([^@\s]+)@/', '://$1:***@', $e->getMessage()) ?? $e->getMessage();
+
+        if (preg_match('/Connection could not be established|timed out|Network is unreachable|Connection refused|Unable to connect/i', $msg)) {
+            return 'Imeshindikana kuunganisha na seva ya SMTP (Railway Free/Trial/Hobby huzuia port za SMTP 587/465). Tumia HTTPS Email API kama Brevo (MAIL_MAILER=brevo na BREVO_API_KEY) au Resend (MAIL_MAILER=resend na RESEND_API_KEY).';
+        }
+
+        if (preg_match('/535|Authentication|Username and Password not accepted|Invalid login|unauthorized|401/i', $msg)) {
+            return 'Imeshindikana kuthibitisha akaunti ya barua pepe. Hakikisha MAIL_USERNAME / MAIL_PASSWORD (App Password) au API Key iko sahihi.';
+        }
+
+        if (str_contains($msg, 'BREVO_API_KEY') || str_contains($msg, 'RESEND_API_KEY')) {
+            return $msg;
+        }
+
+        return 'Imeshindikana kutuma barua pepe ya kurejesha nenosiri: '.Str::limit($msg, 180);
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class PasswordManagementTest extends TestCase
@@ -243,5 +244,84 @@ class PasswordManagementTest extends TestCase
         ])->assertSessionHasErrors('email');
 
         $this->assertTrue(Hash::check('Original123', $user->fresh()->password));
+    }
+
+    public function test_brevo_https_transport_sends_password_reset_email_over_https(): void
+    {
+        config([
+            'mail.default' => 'brevo',
+            'mail.mailers.brevo.key' => 'xkeysib-test-key',
+            'mail.from.address' => 'andersonninga43@gmail.com',
+            'mail.from.name' => 'KMT',
+        ]);
+
+        Http::fake([
+            'https://api.brevo.com/v3/smtp/email' => Http::response(['messageId' => '<msg-1>'], 201),
+        ]);
+
+        $tawi = Tawi::factory()->create();
+        $user = User::factory()->tawiAdmin($tawi)->create([
+            'name' => 'Baraka John',
+            'email' => 'baraka@kmt.or.tz',
+        ]);
+
+        $this->post(route('password.email'), ['email' => 'baraka@kmt.or.tz'])
+            ->assertSessionHas('success');
+
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+
+            return $request->url() === 'https://api.brevo.com/v3/smtp/email'
+                && $request->hasHeader('api-key', 'xkeysib-test-key')
+                && ($data['sender']['email'] ?? null) === 'andersonninga43@gmail.com'
+                && ($data['to'][0]['email'] ?? null) === 'baraka@kmt.or.tz'
+                && str_contains((string) ($data['htmlContent'] ?? ''), '/reset-password/');
+        });
+    }
+
+    public function test_resend_https_transport_sends_password_reset_email_over_https(): void
+    {
+        config([
+            'mail.default' => 'resend',
+            'mail.mailers.resend.key' => 're_test_key',
+            'mail.from.address' => 'noreply@kmt.or.tz',
+            'mail.from.name' => 'KMT',
+        ]);
+
+        Http::fake([
+            'https://api.resend.com/emails' => Http::response(['id' => 're_123'], 200),
+        ]);
+
+        $tawi = Tawi::factory()->create();
+        User::factory()->tawiAdmin($tawi)->create([
+            'name' => 'Sarah Paul',
+            'email' => 'sarah@kmt.or.tz',
+        ]);
+
+        $this->post(route('password.email'), ['email' => 'sarah@kmt.or.tz'])
+            ->assertSessionHas('success');
+
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+
+            return $request->url() === 'https://api.resend.com/emails'
+                && $request->hasHeader('Authorization', 'Bearer re_test_key')
+                && ($data['to'] ?? null) === ['sarah@kmt.or.tz']
+                && str_contains((string) ($data['html'] ?? ''), '/reset-password/');
+        });
+    }
+
+    public function test_smtp_connection_failure_returns_clear_railway_port_block_hint(): void
+    {
+        Password::shouldReceive('sendResetLink')
+            ->once()
+            ->andThrow(new \RuntimeException('Connection could not be established with host "smtp.gmail.com:587": Connection timed out'));
+
+        $response = $this->post(route('password.email'), ['email' => 'andersonninga43@gmail.com']);
+
+        $response->assertSessionHas('error');
+        $error = (string) session('error');
+        $this->assertStringContainsString('Railway', $error);
+        $this->assertStringContainsString('Brevo', $error);
     }
 }

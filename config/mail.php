@@ -7,6 +7,12 @@ $smtpScheme = match ($rawMailScheme) {
     default => null,
 };
 
+$mailHost = (string) env('MAIL_HOST', '127.0.0.1');
+$mailPassword = env('MAIL_PASSWORD');
+if (is_string($mailPassword) && str_contains(strtolower($mailHost), 'gmail.com') && preg_match('/^[a-z0-9]{4}(\s+[a-z0-9]{4}){3}$/i', trim($mailPassword))) {
+    $mailPassword = preg_replace('/\s+/', '', $mailPassword);
+}
+
 return [
 
     /*
@@ -21,7 +27,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => env('MAIL_MAILER') ?: (env('BREVO_API_KEY') ? 'brevo' : (env('RESEND_API_KEY') ? 'resend' : 'log')),
 
     /*
     |--------------------------------------------------------------------------
@@ -48,12 +54,17 @@ return [
             'transport' => 'smtp',
             'scheme' => $smtpScheme,
             'url' => env('MAIL_URL'),
-            'host' => env('MAIL_HOST', '127.0.0.1'),
+            'host' => $mailHost,
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
-            'password' => env('MAIL_PASSWORD'),
+            'password' => $mailPassword,
             'timeout' => (int) env('MAIL_TIMEOUT', 15),
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
+        'brevo' => [
+            'transport' => 'brevo',
+            'key' => env('BREVO_API_KEY'),
         ],
 
         'ses' => [
@@ -66,6 +77,7 @@ return [
 
         'resend' => [
             'transport' => 'resend',
+            'key' => env('RESEND_API_KEY'),
         ],
 
         'sendmail' => [
