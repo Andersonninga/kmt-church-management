@@ -11,4 +11,25 @@
             <button class="rounded-md bg-sky-500 px-5 py-2 text-sm font-semibold text-white hover:bg-sky-600">Hifadhi</button>
         </div>
     </form>
+
+    @can('delete', $user)
+        <div class="mx-auto mt-6 max-w-4xl rounded-lg border border-rose-200 bg-rose-50/70 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-semibold text-rose-800">Futa Akaunti ya Mtumiaji</h3>
+                    <p class="mt-1 text-xs text-rose-700">
+                        Akaunti ya <strong>{{ $user->name }}</strong> ({{ $user->email }}) itafutwa kabisa. Kumbukumbu za ukaguzi na data za kanisa zitaendelea kuhifadhiwa.
+                    </p>
+                </div>
+                <form method="POST" action="{{ route('users.destroy', $user) }}"
+                      onsubmit="return confirm(@js('Una uhakika unataka kufuta akaunti ya '.$user->name.' ('.$user->email.')? Hatua hii haiwezi kurudishwa nyuma.'))">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="rounded-md bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700">
+                        Futa Akaunti
+                    </button>
+                </form>
+            </div>
+        </div>
+    @endcan
 @endsection

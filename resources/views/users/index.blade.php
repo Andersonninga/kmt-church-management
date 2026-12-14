@@ -44,10 +44,20 @@
                             <x-approval-badge :status="$u->approval_status" />
                         </td>
                         <td class="px-3 py-2 hidden md:table-cell"><x-status-badge :active="$u->is_active" /></td>
-                        <td class="px-3 py-2 text-right">
-                            @can('update', $u)
-                                <a href="{{ route('users.edit', $u) }}" class="text-xs text-sky-600 hover:underline">Hariri</a>
-                            @endcan
+                        <td class="px-3 py-2 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-3">
+                                @can('update', $u)
+                                    <a href="{{ route('users.edit', $u) }}" class="text-xs text-sky-600 hover:underline">Hariri</a>
+                                @endcan
+                                @can('delete', $u)
+                                    <form method="POST" action="{{ route('users.destroy', $u) }}"
+                                          onsubmit="return confirm(@js('Una uhakika unataka kufuta akaunti ya '.$u->name.' ('.$u->email.')? Hatua hii haiwezi kurudishwa nyuma.'))">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Futa</button>
+                                    </form>
+                                @endcan
+                            </div>
                         </td>
                     </tr>
                 @empty

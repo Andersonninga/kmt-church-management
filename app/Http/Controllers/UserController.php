@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -213,6 +214,30 @@ class UserController extends Controller
             $this->normalize($before), $this->normalize($after) + (! empty($data['password']) ? ['password_changed' => true] : []));
 
         return redirect()->route('users.index')->with('success', "Taarifa za {$user->name} zimehifadhiwa.");
+    }
+
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('delete', $user);
+
+        $before = $user->only(['id', 'name', 'title', 'email', 'role', 'diocese_id', 'jimbo_id', 'tawi_id', 'is_active']);
+
+        DB::transaction(function () use ($user, $before, $request): void {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            $user->delete();
+
+            $this->audit->log(
+                'user.deleted',
+                null,
+                "Akaunti ya {$before['name']} ({$before['email']}) imefutwa na {$request->user()->name}.",
+                $this->normalize($before),
+                []
+            );
+        });
+
+        return redirect()->route('users.index')
+            ->with('success', "Akaunti ya {$before['name']} ({$before['email']}) imefutwa.");
     }
 
     private function rules(User $actor): array

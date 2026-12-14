@@ -26,4 +26,9 @@ class UserPolicy
     {
         return $target->isPendingApproval() && $user->canManageUser($target);
     }
+
+    public function delete(User $user, User $target): bool
+    {
+        return $user->isSuperAdmin() && ! $target->is($user);
+    }
 }
