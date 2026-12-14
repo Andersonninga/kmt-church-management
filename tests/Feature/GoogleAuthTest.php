@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\ApprovalStatus;
 use App\Enums\UserRole;
+use App\Models\Diocese;
+use App\Models\Jimbo;
 use App\Models\Tawi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -180,6 +182,127 @@ class GoogleAuthTest extends TestCase
             ->assertOk()
             ->assertSee('Neema Ombeni')
             ->assertDontSee('Mgeni Asiyehusika');
+    }
+
+    public function test_leader_of_the_same_unit_may_approve_a_newcomer(): void
+    {
+        $jimbo = Jimbo::factory()->create();
+
+        $applicant = User::factory()->create([
+            'role' => UserRole::JimboAdmin,
+            'jimbo_id' => $jimbo->id,
+            'is_active' => false,
+            'approval_status' => ApprovalStatus::Pending,
+        ]);
+
+        // The Mchungaji Kiongozi already serving THIS Jimbo vouches for them,
+        // even though they may not hand out the Jimbo role themselves.
+        $peer = User::factory()->create([
+            'role' => UserRole::JimboAdmin,
+            'jimbo_id' => $jimbo->id,
+            'approval_status' => ApprovalStatus::Approved,
+        ]);
+
+        $this->assertFalse($peer->canManageUser($applicant));
+        $this->assertTrue($peer->canApprove($applicant));
+
+        $this->actingAs($peer)->post(route('users.approve', $applicant))->assertRedirect();
+        $this->assertTrue($applicant->fresh()->canSignIn());
+    }
+
+    public function test_tawi_leader_may_approve_their_own_tawi_only(): void
+    {
+        $tawi = Tawi::factory()->create();
+
+        $mine = User::factory()->create([
+            'role' => UserRole::TawiAdmin,
+            'tawi_id' => $tawi->id,
+            'is_active' => false,
+            'approval_status' => ApprovalStatus::Pending,
+        ]);
+
+        $leader = User::factory()->create([
+            'role' => UserRole::TawiAdmin,
+            'tawi_id' => $tawi->id,
+            'approval_status' => ApprovalStatus::Approved,
+        ]);
+
+        $this->actingAs($leader)->get(route('users.pending'))->assertOk();
+        $this->actingAs($leader)->post(route('users.approve', $mine))->assertRedirect();
+        $this->assertTrue($mine->fresh()->canSignIn());
+    }
+
+    public function test_askofu_approves_every_level_inside_their_dayosisi(): void
+    {
+        $diocese = Diocese::factory()->create();
+        $jimbo = Jimbo::factory()->create(['diocese_id' => $diocese->id]);
+        $tawi = Tawi::factory()->create(['jimbo_id' => $jimbo->id]);
+
+        $askofu = User::factory()->create([
+            'role' => UserRole::DioceseAdmin,
+            'diocese_id' => $diocese->id,
+            'approval_status' => ApprovalStatus::Approved,
+        ]);
+
+        $peerDiocese = User::factory()->create([
+            'role' => UserRole::DioceseAdmin, 'diocese_id' => $diocese->id,
+            'is_active' => false, 'approval_status' => ApprovalStatus::Pending,
+        ]);
+        $jimboApplicant = User::factory()->create([
+            'role' => UserRole::JimboAdmin, 'jimbo_id' => $jimbo->id,
+            'is_active' => false, 'approval_status' => ApprovalStatus::Pending,
+        ]);
+        $tawiApplicant = User::factory()->create([
+            'role' => UserRole::TawiAdmin, 'tawi_id' => $tawi->id,
+            'is_active' => false, 'approval_status' => ApprovalStatus::Pending,
+        ]);
+
+        foreach ([$peerDiocese, $jimboApplicant, $tawiApplicant] as $applicant) {
+            $this->assertTrue($askofu->canApprove($applicant), 'Askofu should decide '.$applicant->role->value);
+        }
+
+        $this->assertSame(3, User::query()->approvableBy($askofu)->awaitingApproval()->count());
+    }
+
+    public function test_a_jimbo_leader_cannot_approve_a_dayosisi_account(): void
+    {
+        $diocese = Diocese::factory()->create();
+        $jimbo = Jimbo::factory()->create(['diocese_id' => $diocese->id]);
+
+        $applicant = User::factory()->create([
+            'role' => UserRole::DioceseAdmin, 'diocese_id' => $diocese->id,
+            'is_active' => false, 'approval_status' => ApprovalStatus::Pending,
+        ]);
+
+        $jimboLeader = User::factory()->create([
+            'role' => UserRole::JimboAdmin, 'jimbo_id' => $jimbo->id,
+            'approval_status' => ApprovalStatus::Approved,
+        ]);
+
+        $this->assertFalse($jimboLeader->canApprove($applicant));
+        $this->actingAs($jimboLeader)->post(route('users.approve', $applicant))->assertForbidden();
+    }
+
+    public function test_kmt_baraza_kuu_approves_every_level(): void
+    {
+        $tawi = Tawi::factory()->create();
+        $national = User::factory()->create([
+            'role' => UserRole::NationalAdmin,
+            'approval_status' => ApprovalStatus::Approved,
+        ]);
+
+        foreach ([UserRole::DioceseAdmin, UserRole::JimboAdmin, UserRole::TawiAdmin] as $role) {
+            $applicant = User::factory()->create([
+                'role' => $role,
+                'diocese_id' => $role === UserRole::DioceseAdmin ? $tawi->jimbo->diocese_id : null,
+                'jimbo_id' => $role === UserRole::JimboAdmin ? $tawi->jimbo_id : null,
+                'tawi_id' => $role === UserRole::TawiAdmin ? $tawi->id : null,
+                'is_active' => false,
+                'approval_status' => ApprovalStatus::Pending,
+            ]);
+
+            $this->assertTrue($national->canApprove($applicant), $role->value);
+        }
     }
 
     public function test_admin_outside_the_unit_cannot_approve(): void

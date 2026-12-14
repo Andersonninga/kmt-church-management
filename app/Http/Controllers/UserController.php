@@ -49,17 +49,17 @@ class UserController extends Controller
         return view('users.index', [
             'users' => $users,
             // The layout composer runs too late for the child section to see it.
-            'pendingApprovalCount' => User::query()->manageableBy($request->user())->awaitingApproval()->count(),
+            'pendingApprovalCount' => User::query()->approvableBy($request->user())->awaitingApproval()->count(),
         ]);
     }
 
     /** Self-registrations waiting for a decision from this administrator. */
     public function pending(Request $request): View
     {
-        $this->authorize('viewAny', User::class);
+        $this->authorize('viewPendingApprovals', User::class);
 
         $pending = User::query()
-            ->manageableBy($request->user())
+            ->approvableBy($request->user())
             ->awaitingApproval()
             ->with(['diocese:id,name', 'jimbo:id,name', 'tawi:id,name'])
             ->orderBy('created_at')

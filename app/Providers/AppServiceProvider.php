@@ -76,8 +76,8 @@ class AppServiceProvider extends ServiceProvider
         // Badge on the sidebar: how many self-registrations this admin can decide.
         View::composer('layouts.app', function ($view) {
             $user = auth()->user();
-            $view->with('pendingApprovalCount', $user && $user->assignableRoles() !== []
-                ? User::query()->manageableBy($user)->awaitingApproval()->count()
+            $view->with('pendingApprovalCount', $user && $user->canSignIn()
+                ? User::query()->approvableBy($user)->awaitingApproval()->count()
                 : 0);
         });
 

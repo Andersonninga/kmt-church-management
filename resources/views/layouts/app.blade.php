@@ -96,6 +96,8 @@
             <div class="pt-3 pb-1 px-3 text-[11px] uppercase tracking-wider text-sky-100">{{ __('Mfumo') }}</div>
             @can('viewAny', App\Models\User::class)
                 <a href="{{ route('users.index') }}" class="{{ $navClass(request()->routeIs('users.index') || request()->routeIs('users.create') || request()->routeIs('users.edit')) }}">🔐 {{ __('Watumiaji / Users') }}</a>
+            @endcan
+            @can('viewPendingApprovals', App\Models\User::class)
                 <a href="{{ route('users.pending') }}" class="{{ $navClass(request()->routeIs('users.pending')) }}">
                     <span>⏳ {{ __('Maombi ya Akaunti') }}</span>
                     @if (($pendingApprovalCount ?? 0) > 0)

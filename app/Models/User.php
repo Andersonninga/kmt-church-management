@@ -94,6 +94,86 @@ class User extends Authenticatable
     }
 
     /**
+     * Who may approve a pending registration.
+     *
+     * The church's own rule: the leader of the very unit being joined, or a
+     * leader above it, vouches for the newcomer — the Askofu for a Dayosisi,
+     * the Mchungaji Kiongozi for a Jimbo or Tawi. KMT Baraza Kuu (Super Admin
+     * and National Admin) may approve every level.
+     *
+     * This is deliberately wider than canManageUser(), which governs handing
+     * out roles: a Jimbo leader cannot promote a peer, but can confirm that a
+     * person applying to their own Jimbo really belongs there.
+     */
+    public function canApprove(self $applicant): bool
+    {
+        if ($applicant->is($this) || ! $this->canSignIn()) {
+            return false;
+        }
+
+        if ($this->isNational()) {
+            return true;
+        }
+
+        return match ($applicant->role) {
+            // Only KMT Baraza Kuu decides on national accounts.
+            UserRole::SuperAdmin, UserRole::NationalAdmin => false,
+
+            UserRole::DioceseAdmin => $this->role === UserRole::DioceseAdmin
+                && self::sameId($this->diocese_id, $applicant->diocese_id),
+
+            UserRole::JimboAdmin => ($this->role === UserRole::JimboAdmin
+                    && self::sameId($this->jimbo_id, $applicant->jimbo_id))
+                || ($this->role === UserRole::DioceseAdmin
+                    && self::sameId($this->diocese_id, $applicant->jimbo?->diocese_id)),
+
+            UserRole::TawiAdmin => ($this->role === UserRole::TawiAdmin
+                    && self::sameId($this->tawi_id, $applicant->tawi_id))
+                || ($this->role === UserRole::JimboAdmin
+                    && self::sameId($this->jimbo_id, $applicant->tawi?->jimbo_id))
+                || ($this->role === UserRole::DioceseAdmin
+                    && self::sameId($this->diocese_id, $applicant->tawi?->jimbo?->diocese_id)),
+
+            default => false,
+        };
+    }
+
+    /** Pending registrations this administrator is allowed to decide on. */
+    public function scopeApprovableBy(Builder $query, self $actor): Builder
+    {
+        if ($actor->isNational()) {
+            return $query;
+        }
+
+        $diocese = $actor->diocese_id ?? 0;
+        $jimbo = $actor->jimbo_id ?? 0;
+        $tawi = $actor->tawi_id ?? 0;
+
+        return match ($actor->role) {
+            UserRole::DioceseAdmin => $query->where(function (Builder $w) use ($diocese) {
+                $w->where(fn (Builder $q) => $q->where('role', UserRole::DioceseAdmin->value)
+                    ->where('diocese_id', $diocese))
+                    ->orWhere(fn (Builder $q) => $q->where('role', UserRole::JimboAdmin->value)
+                        ->whereHas('jimbo', fn (Builder $j) => $j->where('majimbo.diocese_id', $diocese)))
+                    ->orWhere(fn (Builder $q) => $q->where('role', UserRole::TawiAdmin->value)
+                        ->whereHas('tawi.jimbo', fn (Builder $j) => $j->where('majimbo.diocese_id', $diocese)));
+            }),
+
+            UserRole::JimboAdmin => $query->where(function (Builder $w) use ($jimbo) {
+                $w->where(fn (Builder $q) => $q->where('role', UserRole::JimboAdmin->value)
+                    ->where('jimbo_id', $jimbo))
+                    ->orWhere(fn (Builder $q) => $q->where('role', UserRole::TawiAdmin->value)
+                        ->whereHas('tawi', fn (Builder $t) => $t->where('tawis.jimbo_id', $jimbo)));
+            }),
+
+            UserRole::TawiAdmin => $query->where('role', UserRole::TawiAdmin->value)
+                ->where('tawi_id', $tawi),
+
+            default => $query->whereRaw('1 = 0'),
+        };
+    }
+
+    /**
      * Active administrators allowed to approve (or reject) this account —
      * the exact inverse of canAssign(): national admins always, plus the
      * admins of the units above the one being requested.
@@ -115,6 +195,7 @@ class User extends Authenticatable
             $tawi = $applicant->role === UserRole::TawiAdmin ? $applicant->tawi()->with('jimbo')->first() : null;
 
             $dioceseId = match ($applicant->role) {
+                UserRole::DioceseAdmin => $applicant->diocese_id,
                 UserRole::JimboAdmin => $applicant->jimbo?->diocese_id,
                 UserRole::TawiAdmin => $tawi?->jimbo?->diocese_id,
                 default => null,
@@ -125,9 +206,21 @@ class User extends Authenticatable
                     ->where('diocese_id', $dioceseId));
             }
 
-            if ($tawi?->jimbo_id !== null) {
+            $jimboId = match ($applicant->role) {
+                UserRole::JimboAdmin => $applicant->jimbo_id,
+                UserRole::TawiAdmin => $tawi?->jimbo_id,
+                default => null,
+            };
+
+            if ($jimboId !== null) {
                 $w->orWhere(fn (Builder $q) => $q->where('role', UserRole::JimboAdmin->value)
-                    ->where('jimbo_id', $tawi->jimbo_id));
+                    ->where('jimbo_id', $jimboId));
+            }
+
+            // The leaders of the very Tawi being joined may vouch too.
+            if ($applicant->role === UserRole::TawiAdmin && $applicant->tawi_id !== null) {
+                $w->orWhere(fn (Builder $q) => $q->where('role', UserRole::TawiAdmin->value)
+                    ->where('tawi_id', $applicant->tawi_id));
             }
         })->get();
     }
