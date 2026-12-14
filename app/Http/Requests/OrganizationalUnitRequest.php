@@ -17,7 +17,7 @@ abstract class OrganizationalUnitRequest extends FormRequest
     /** Fields that are not unit attributes. */
     private const NON_ATTRIBUTE_FIELDS = [
         'code', 'registration_document', 'document_type', 'document_title',
-        'admin_name', 'admin_email', 'admin_password', 'admin_password_confirmation',
+        'admin_name', 'admin_title', 'admin_email', 'admin_password', 'admin_password_confirmation',
     ];
 
     protected function commonRules(): array
@@ -44,6 +44,7 @@ abstract class OrganizationalUnitRequest extends FormRequest
 
             // Optional login account created alongside the unit
             'admin_name' => ['nullable', 'required_with:admin_email', 'string', 'max:150'],
+            'admin_title' => ['nullable', 'string', 'max:120'],
             'admin_email' => ['nullable', 'required_with:admin_password', 'email', 'max:150', Rule::unique('users', 'email')],
             'admin_password' => ['nullable', 'required_with:admin_email', 'confirmed', Password::min(8)->letters()->numbers()],
         ];
@@ -63,6 +64,7 @@ abstract class OrganizationalUnitRequest extends FormRequest
 
         return [
             'name' => $this->validated('admin_name'),
+            'title' => $this->validated('admin_title'),
             'email' => strtolower(trim((string) $this->validated('admin_email'))),
             'password' => $this->validated('admin_password'),
         ];
@@ -112,6 +114,7 @@ abstract class OrganizationalUnitRequest extends FormRequest
             'registration_document' => 'hati ya usajili',
             'document_type' => 'aina ya hati',
             'admin_name' => 'jina la msimamizi',
+            'admin_title' => 'cheo cha msimamizi',
             'admin_email' => 'barua pepe ya kuingia',
             'admin_password' => 'nenosiri la kuingia',
         ];

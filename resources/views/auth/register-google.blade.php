@@ -60,6 +60,10 @@
                 <input id="name" name="name" type="text" value="{{ old('name', $pending['name']) }}" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none">
             </div>
             <div>
+                <label class="block text-sm font-medium text-slate-700" for="title">{{ __('Cheo') }}</label>
+                <input id="title" name="title" type="text" value="{{ old('title') }}" placeholder="Mf. Askofu, Katibu Mkuu, Mchungaji, Mhasibu" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
                 <label class="block text-sm font-medium text-slate-700">Barua pepe (Google Verified)</label>
                 <input type="email" value="{{ $pending['email'] }}" disabled class="mt-1 w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600">
             </div>
@@ -67,7 +71,7 @@
                 <label class="block text-sm font-medium text-slate-700" for="phone">Simu (hiari)</label>
                 <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="0712345678" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none">
             </div>
-            <div>
+            <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-slate-700" for="role">Ngazi Yako <span class="text-red-600">*</span></label>
                 <select id="role" name="role" x-model="role" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none">
                     @foreach ($roles as $r)
@@ -77,12 +81,16 @@
             </div>
         </div>
 
-        <div class="rounded-lg border border-slate-200 bg-slate-50 p-4" x-data="orgSelector(@js($selectorConfig))">
+        <div x-show="role === 'national_admin'" x-cloak class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-xs text-sky-800">
+            Umechagua <strong>KMT Baraza Kuu (Ngazi ya Taifa)</strong> — huhitaji kuchagua Dayosisi, Jimbo au Tawi.
+        </div>
+
+        <div x-show="role !== 'national_admin'" x-cloak class="rounded-lg border border-slate-200 bg-slate-50 p-4" x-data="orgSelector(@js($selectorConfig))">
             <div class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">Chagua Kitengo Chako</div>
             <div class="grid gap-3 md:grid-cols-3">
                 <div>
                     <label class="block text-xs font-medium text-slate-700">Dayosisi <span class="text-red-600">*</span></label>
-                    <select name="diocese_id" x-model="diocese" @change="loadMajimbo(true)" required class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm">
+                    <select name="diocese_id" x-model="diocese" @change="loadMajimbo(true)" :required="role !== 'national_admin'" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm">
                         <option value="">— Chagua Dayosisi —</option>
                         <template x-for="d in dioceses" :key="d.id">
                             <option :value="String(d.id)" :selected="String(d.id) === diocese" x-text="d.name"></option>

@@ -97,6 +97,7 @@ class OrganizationService
             if ($user->canAssign($role, $unit)) {
                 $newAdmin = User::create([
                     'name' => $adminAccount['name'],
+                    'title' => $adminAccount['title'] ?? null,
                     'email' => $adminAccount['email'],
                     'password' => $adminAccount['password'],
                     'role' => $role,

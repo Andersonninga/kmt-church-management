@@ -26,6 +26,7 @@ class UnitIsolationAndLoginTest extends TestCase
             'district' => 'Arusha',
             'registration_date' => '2026-01-01',
             'admin_name' => 'Admin Dayosisi',
+            'admin_title' => 'Katibu wa Dayosisi',
             'admin_email' => 'dayosisi@kmt.test',
             'admin_password' => 'Secret123',
             'admin_password_confirmation' => 'Secret123',
@@ -34,8 +35,29 @@ class UnitIsolationAndLoginTest extends TestCase
         $diocese = Diocese::query()->where('name', 'Dayosisi ya Kaskazini')->firstOrFail();
         $this->assertDatabaseHas('users', [
             'email' => 'dayosisi@kmt.test',
+            'title' => 'Katibu wa Dayosisi',
             'role' => UserRole::DioceseAdmin->value,
             'diocese_id' => $diocese->id,
+        ]);
+
+        // National admin can also create another KMT Baraza Kuu user with a title via Users management
+        $this->actingAs($national)->post(route('users.store'), [
+            'name' => 'Mhasibu Mkuu',
+            'title' => 'Mhasibu wa Baraza Kuu',
+            'email' => 'mhasibu.baraza@kmt.test',
+            'password' => 'Secret123',
+            'password_confirmation' => 'Secret123',
+            'role' => UserRole::NationalAdmin->value,
+            'is_active' => 1,
+        ])->assertRedirect(route('users.index'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'mhasibu.baraza@kmt.test',
+            'title' => 'Mhasibu wa Baraza Kuu',
+            'role' => UserRole::NationalAdmin->value,
+            'diocese_id' => null,
+            'jimbo_id' => null,
+            'tawi_id' => null,
         ]);
 
         // 2. Register Jimbo with login account

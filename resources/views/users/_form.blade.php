@@ -6,9 +6,10 @@
     <x-card title="Taarifa za Mtumiaji">
         <div class="grid gap-4 md:grid-cols-2">
             <x-field name="name" label="Jina Kamili" :value="$user->name" required />
+            <x-field name="title" label="Cheo / Title" :value="$user->title" hint="Mf. Askofu, Katibu Mkuu, Mchungaji, Mhasibu" />
             <x-field name="email" type="email" label="Barua pepe" :value="$user->email" required />
             <x-field name="phone" label="Simu" :value="$user->phone" />
-            <div class="flex items-end">
+            <div class="md:col-span-2">
                 <input type="hidden" name="is_active" value="0">
                 <label class="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $user->is_active ?? true))> Akaunti iko hai

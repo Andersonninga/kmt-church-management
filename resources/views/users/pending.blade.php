@@ -30,6 +30,12 @@
                     </div>
 
                     <dl class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                        @if ($applicant->title)
+                            <div class="flex gap-2">
+                                <dt class="shrink-0 text-slate-500">Cheo:</dt>
+                                <dd class="font-medium text-slate-800">{{ $applicant->title }}</dd>
+                            </div>
+                        @endif
                         <div class="flex gap-2">
                             <dt class="shrink-0 text-slate-500">Jukumu:</dt>
                             <dd class="font-medium text-slate-800">{{ $applicant->role->label() }}</dd>

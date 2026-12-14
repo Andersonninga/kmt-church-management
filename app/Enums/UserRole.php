@@ -14,7 +14,7 @@ enum UserRole: string
     {
         return match ($this) {
             self::SuperAdmin => 'Msimamizi Mkuu wa KMT (Super Admin)',
-            self::NationalAdmin => 'Msimamizi wa Taifa (National Admin)',
+            self::NationalAdmin => 'KMT Baraza Kuu (Msimamizi wa Taifa)',
             self::DioceseAdmin => 'Msimamizi wa Dayosisi (Diocese Admin)',
             self::JimboAdmin => 'Msimamizi wa Jimbo (Jimbo Admin)',
             self::TawiAdmin => 'Msimamizi wa Tawi (Tawi Admin)',

@@ -124,7 +124,7 @@
                 </div>
                 <div class="hidden max-w-[16rem] text-right lg:block">
                     <div class="truncate font-medium">{{ $authUser->name }}</div>
-                    <div class="truncate text-xs text-slate-500">{{ $authUser->role->label() }} · {{ $authUser->assignmentLabel() }}</div>
+                    <div class="truncate text-xs text-slate-500">{{ $authUser->title ? $authUser->title.' · ' : '' }}{{ $authUser->role->label() }} · {{ $authUser->assignmentLabel() }}</div>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

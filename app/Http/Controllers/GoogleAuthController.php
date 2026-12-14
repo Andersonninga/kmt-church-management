@@ -32,6 +32,7 @@ class GoogleAuthController extends Controller
     public const REJECTED_MESSAGE = 'Ombi lako la kujiunga halikukubaliwa. Wasiliana na msimamizi wa ngazi yako.';
 
     public const SELF_ROLES = [
+        UserRole::NationalAdmin,
         UserRole::DioceseAdmin,
         UserRole::JimboAdmin,
         UserRole::TawiAdmin,
@@ -179,6 +180,7 @@ class GoogleAuthController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
+            'title' => ['nullable', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\s\-()]{7,30}$/'],
             'role' => ['required', Rule::in(array_map(fn (UserRole $r) => $r->value, self::SELF_ROLES))],
             'diocese_id' => ['nullable', 'integer'],
@@ -186,20 +188,27 @@ class GoogleAuthController extends Controller
             'tawi_id' => ['nullable', 'integer'],
         ], [], [
             'name' => 'jina kamili',
+            'title' => 'cheo',
             'phone' => 'simu',
             'role' => 'ngazi ya usimamizi',
         ]);
 
         $role = UserRole::from($data['role']);
-        $unit = match ($role) {
-            UserRole::DioceseAdmin => Diocese::query()->active()->find($data['diocese_id'] ?? null),
-            UserRole::JimboAdmin => Jimbo::query()->active()->find($data['jimbo_id'] ?? null),
-            UserRole::TawiAdmin => Tawi::query()->active()->find($data['tawi_id'] ?? null),
-            default => null,
-        };
+        $assignment = ['diocese_id' => null, 'jimbo_id' => null, 'tawi_id' => null];
 
-        if ($unit === null) {
-            throw ValidationException::withMessages(['org_unit' => 'Tafadhali chagua kitengo halali (Dayosisi, Jimbo au Tawi) unachosimamia.']);
+        if ($role->requiresUnit()) {
+            $unit = match ($role) {
+                UserRole::DioceseAdmin => Diocese::query()->active()->find($data['diocese_id'] ?? null),
+                UserRole::JimboAdmin => Jimbo::query()->active()->find($data['jimbo_id'] ?? null),
+                UserRole::TawiAdmin => Tawi::query()->active()->find($data['tawi_id'] ?? null),
+                default => null,
+            };
+
+            if ($unit === null) {
+                throw ValidationException::withMessages(['org_unit' => 'Tafadhali chagua kitengo halali (Dayosisi, Jimbo au Tawi) unachosimamia.']);
+            }
+
+            $assignment[$role->unitColumn()] = $unit->getKey();
         }
 
         if (User::query()->where('email', $pending['email'])->exists()) {
@@ -208,14 +217,12 @@ class GoogleAuthController extends Controller
             return redirect()->route('login')->with('error', 'Barua pepe hii tayari ina akaunti. Ingia kupitia Google.');
         }
 
-        $assignment = ['diocese_id' => null, 'jimbo_id' => null, 'tawi_id' => null];
-        $assignment[$role->unitColumn()] = $unit->getKey();
-
         // Google proves who the person is, not that the church has given them
         // authority over a unit. The account stays dormant until an
         // administrator above that unit approves it.
         $user = User::create([
             'name' => $data['name'],
+            'title' => $data['title'] ?? null,
             'email' => $pending['email'],
             'google_id' => $pending['google_id'],
             'email_verified_at' => now(),

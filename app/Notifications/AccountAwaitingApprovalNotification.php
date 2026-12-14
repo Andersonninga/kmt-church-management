@@ -29,25 +29,38 @@ class AccountAwaitingApprovalNotification extends Notification
         $url = route('users.pending');
         $unit = $this->applicant->assignmentLabel();
         $role = $this->applicant->role->label();
+        $title = $this->applicant->title;
 
         if (app()->getLocale() === 'en') {
-            return (new MailMessage)
+            $mail = (new MailMessage)
                 ->subject('New account awaiting approval — KMT')
                 ->greeting('Hello '.$notifiable->name.',')
                 ->line($this->applicant->name.' ('.$this->applicant->email.') has registered and is waiting for approval.')
                 ->line('Requested role: '.$role)
-                ->line('Requested unit: '.$unit)
+                ->line('Requested unit: '.$unit);
+
+            if ($title) {
+                $mail->line('Title: '.$title);
+            }
+
+            return $mail
                 ->action('Review request', $url)
                 ->line('Until you approve it, this person cannot sign in.')
                 ->salutation("Regards,\nMennonite Church Tanzania (KMT)");
         }
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject('Ombi jipya la akaunti linasubiri idhini — KMT')
             ->greeting('Habari '.$notifiable->name.',')
             ->line($this->applicant->name.' ('.$this->applicant->email.') amejisajili na anasubiri idhini yako.')
             ->line('Jukumu analoomba: '.$role)
-            ->line('Kitengo: '.$unit)
+            ->line('Kitengo: '.$unit);
+
+        if ($title) {
+            $mail->line('Cheo: '.$title);
+        }
+
+        return $mail
             ->action('Angalia ombi', $url)
             ->line('Hataweza kuingia kwenye mfumo mpaka utakapoidhinisha.')
             ->salutation("Asante,\nKanisa la Mennonite Tanzania (KMT)");

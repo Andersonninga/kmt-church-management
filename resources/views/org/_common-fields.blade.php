@@ -61,6 +61,7 @@
         </p>
         <div class="grid gap-4 md:grid-cols-2">
             <x-field name="admin_name" label="Jina la Msimamizi (wa Kuingia)" />
+            <x-field name="admin_title" label="Cheo cha Msimamizi (hiari)" hint="Mf. Askofu, Mchungaji, Katibu, Mhasibu" />
             <x-field name="admin_email" type="email" label="Barua pepe ya Kuingia" autocomplete="off" />
             <x-field name="admin_password" type="password" label="Nenosiri (angalau herufi na namba 8)" autocomplete="new-password" />
             <x-field name="admin_password_confirmation" type="password" label="Thibitisha Nenosiri" autocomplete="new-password" />

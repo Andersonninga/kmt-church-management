@@ -39,7 +39,7 @@ class UserController extends Controller
             ->with(['diocese:id,name', 'jimbo:id,name', 'tawi:id,name'])
             ->when($request->filled('q'), function (Builder $q) use ($request) {
                 $like = '%'.$request->input('q').'%';
-                $q->where(fn (Builder $w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like));
+                $q->where(fn (Builder $w) => $w->where('name', 'like', $like)->orWhere('title', 'like', $like)->orWhere('email', 'like', $like));
             })
             ->when($request->filled('role'), fn (Builder $q) => $q->where('role', $request->input('role')))
             ->orderBy('name')
@@ -158,12 +158,12 @@ class UserController extends Controller
 
         $assignment = $this->resolveAssignment($actor, $data);
 
-        $user = User::create(Arr::only($data, ['name', 'email', 'phone', 'password']) + $assignment + [
+        $user = User::create(Arr::only($data, ['name', 'title', 'email', 'phone', 'password']) + $assignment + [
             'is_active' => $request->boolean('is_active', true),
         ]);
 
         $this->audit->log('user.created', $user, "Mtumiaji {$user->name} ameundwa ({$user->role->label()} — {$user->assignmentLabel()}).",
-            [], Arr::except($user->only(['name', 'email', 'role', 'diocese_id', 'jimbo_id', 'tawi_id', 'is_active']), []));
+            [], Arr::except($user->only(['name', 'title', 'email', 'role', 'diocese_id', 'jimbo_id', 'tawi_id', 'is_active']), []));
 
         return redirect()->route('users.index')->with('success', "Mtumiaji {$user->name} ameundwa.");
     }
@@ -197,9 +197,9 @@ class UserController extends Controller
         ]);
 
         $assignment = $this->resolveAssignment($actor, $data);
-        $before = $user->only(['name', 'email', 'phone', 'role', 'diocese_id', 'jimbo_id', 'tawi_id', 'is_active']);
+        $before = $user->only(['name', 'title', 'email', 'phone', 'role', 'diocese_id', 'jimbo_id', 'tawi_id', 'is_active']);
 
-        $user->fill(Arr::only($data, ['name', 'email', 'phone']) + $assignment + [
+        $user->fill(Arr::only($data, ['name', 'title', 'email', 'phone']) + $assignment + [
             'is_active' => $request->boolean('is_active'),
         ]);
         if (! empty($data['password'])) {
@@ -219,6 +219,7 @@ class UserController extends Controller
     {
         return [
             'name' => ['required', 'string', 'max:150'],
+            'title' => ['nullable', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30'],
             'role' => ['required', Rule::in(array_map(fn (UserRole $r) => $r->value, $actor->assignableRoles()))],
             'diocese_id' => ['nullable', 'integer'],

@@ -21,7 +21,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'google_id', 'email_verified_at', 'phone', 'password', 'has_custom_password', 'role',
+        'name', 'title', 'email', 'google_id', 'email_verified_at', 'phone', 'password', 'has_custom_password', 'role',
         'diocese_id', 'jimbo_id', 'tawi_id', 'is_active',
         'approval_status', 'approval_decided_at', 'approval_decided_by', 'approval_note',
     ];
@@ -205,7 +205,7 @@ class User extends Authenticatable
     {
         return match ($this->role) {
             UserRole::SuperAdmin => UserRole::cases(),
-            UserRole::NationalAdmin => [UserRole::DioceseAdmin, UserRole::JimboAdmin, UserRole::TawiAdmin],
+            UserRole::NationalAdmin => [UserRole::NationalAdmin, UserRole::DioceseAdmin, UserRole::JimboAdmin, UserRole::TawiAdmin],
             UserRole::DioceseAdmin => [UserRole::JimboAdmin, UserRole::TawiAdmin],
             UserRole::JimboAdmin => [UserRole::TawiAdmin],
             default => [],
@@ -238,11 +238,11 @@ class User extends Authenticatable
 
     public function scopeManageableBy(Builder $query, User $manager): Builder
     {
-        $lowerRoles = [UserRole::DioceseAdmin->value, UserRole::JimboAdmin->value, UserRole::TawiAdmin->value];
+        $nationalRoles = [UserRole::NationalAdmin->value, UserRole::DioceseAdmin->value, UserRole::JimboAdmin->value, UserRole::TawiAdmin->value];
 
         return match ($manager->role) {
             UserRole::SuperAdmin => $query,
-            UserRole::NationalAdmin => $query->whereIn('role', $lowerRoles),
+            UserRole::NationalAdmin => $query->whereIn('role', $nationalRoles),
             UserRole::DioceseAdmin => $query->where(function (Builder $w) use ($manager) {
                 $w->where(fn (Builder $q) => $q->where('role', UserRole::JimboAdmin->value)
                     ->whereHas('jimbo', fn (Builder $j) => $j->where('majimbo.diocese_id', $manager->diocese_id ?? 0)))
