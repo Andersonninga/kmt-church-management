@@ -129,6 +129,7 @@ class UserController extends Controller
         ]);
         if (! empty($data['password'])) {
             $user->password = $data['password'];
+            $user->has_custom_password = true;
         }
         $user->save();
 

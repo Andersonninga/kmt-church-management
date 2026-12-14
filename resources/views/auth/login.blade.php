@@ -58,9 +58,12 @@
             <input id="password" name="password" type="password" required
                    class="mt-1 w-full rounded-md border-slate-300 border px-3 py-2 focus:border-sky-500 focus:outline-none">
         </div>
-        <label class="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" name="remember" value="1"> {{ __('Nikumbuke') }}
-        </label>
+        <div class="flex items-center justify-between text-sm">
+            <label class="flex items-center gap-2 text-slate-600">
+                <input type="checkbox" name="remember" value="1"> {{ __('Nikumbuke') }}
+            </label>
+            <a href="{{ route('password.request') }}" class="font-medium text-sky-600 hover:underline">{{ __('Nimesahau nenosiri?') }}</a>
+        </div>
         <button class="w-full rounded-md bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-600">{{ __('Ingia') }}</button>
     </form>
 

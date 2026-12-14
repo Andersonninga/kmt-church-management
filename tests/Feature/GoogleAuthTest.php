@@ -46,7 +46,7 @@ class GoogleAuthTest extends TestCase
         $this->get(route('auth.google.callback', ['code' => 'auth-code-1', 'state' => $state]))
             ->assertRedirect(route('auth.google.complete'));
 
-        // 3. Complete registration with Tawi
+        // 3. Complete registration with Tawi -> redirects to first-time password setup
         $this->post(route('auth.google.complete.submit'), [
             'name' => 'Grace Mollel',
             'phone' => '0712345678',
@@ -54,15 +54,24 @@ class GoogleAuthTest extends TestCase
             'diocese_id' => $tawi->jimbo->diocese_id,
             'jimbo_id' => $tawi->jimbo_id,
             'tawi_id' => $tawi->id,
-        ])->assertRedirect(route('dashboard'));
+        ])->assertRedirect(route('password.setup'));
 
         $user = User::query()->where('email', 'grace@gmail.com')->firstOrFail();
         $this->assertTrue($user->is_active);
+        $this->assertFalse($user->has_custom_password);
         $this->assertSame('google-sub-123', $user->google_id);
         $this->assertNotNull($user->email_verified_at);
         $this->assertSame(UserRole::TawiAdmin, $user->role);
         $this->assertSame($tawi->id, $user->tawi_id);
         $this->assertAuthenticatedAs($user);
+
+        // 4. Set custom password -> redirects to dashboard (Tawi dashboard)
+        $this->post(route('password.setup.store'), [
+            'password' => 'GraceKmt2026',
+            'password_confirmation' => 'GraceKmt2026',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertTrue($user->fresh()->has_custom_password);
         $this->get(route('dashboard'))->assertRedirect(route('tawis.show', $tawi));
     }
 

@@ -13,6 +13,8 @@ use App\Http\Controllers\HierarchyOptionsController;
 use App\Http\Controllers\JimboController;
 use App\Http\Controllers\LeaderController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TawiController;
 use App\Http\Controllers\TransferController;
@@ -30,6 +32,11 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:6,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('password.reset.update');
+
     Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
     Route::get('/register/google', [GoogleAuthController::class, 'showComplete'])->name('auth.google.complete');
@@ -44,6 +51,11 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/password/setup', [PasswordController::class, 'showSetup'])->name('password.setup');
+    Route::post('/password/setup', [PasswordController::class, 'storeSetup'])->name('password.setup.store');
+    Route::get('/password/change', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/password/change', [PasswordController::class, 'update'])->name('password.update');
 
     Route::get('/', [DashboardController::class, 'home'])->name('dashboard');
     Route::get('/organization', [DashboardController::class, 'organization'])->name('organization.dashboard');

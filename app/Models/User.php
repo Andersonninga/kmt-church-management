@@ -20,7 +20,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'google_id', 'email_verified_at', 'phone', 'password', 'role',
+        'name', 'email', 'google_id', 'email_verified_at', 'phone', 'password', 'has_custom_password', 'role',
         'diocese_id', 'jimbo_id', 'tawi_id', 'is_active',
     ];
 
@@ -32,6 +32,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'has_custom_password' => 'boolean',
             'role' => UserRole::class,
             'is_active' => 'boolean',
         ];
@@ -180,5 +181,10 @@ class User extends Authenticatable
     public static function sameId(mixed $a, mixed $b): bool
     {
         return $a !== null && $b !== null && (int) $a === (int) $b;
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new \App\Notifications\KmtResetPasswordNotification($token));
     }
 }

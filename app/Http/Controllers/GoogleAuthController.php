@@ -125,6 +125,10 @@ class GoogleAuthController extends Controller
 
             $this->audit->log('auth.google_login', $user, "{$user->name} ameingia kupitia Google.");
 
+            if (! $user->has_custom_password) {
+                return redirect()->route('password.setup');
+            }
+
             return redirect()->intended(route('dashboard'));
         }
 
@@ -199,6 +203,7 @@ class GoogleAuthController extends Controller
             'email_verified_at' => now(),
             'phone' => $data['phone'] ?? null,
             'password' => Str::random(32),
+            'has_custom_password' => false,
             'role' => $role,
             'is_active' => true,
             'last_login_at' => now(),
@@ -211,8 +216,8 @@ class GoogleAuthController extends Controller
         $this->audit->log('auth.registered_google', $user,
             "{$user->name} amejisajili na kuthibitishwa na Google ({$user->email}) kwenye {$user->assignmentLabel()}.");
 
-        return redirect()->route('dashboard')
-            ->with('success', 'Akaunti yako imethibitishwa kupitia Google! Karibu KMT.');
+        return redirect()->route('password.setup')
+            ->with('success', 'Akaunti yako imethibitishwa kupitia Google! Sasa weka nenosiri lako la kuingia.');
     }
 
     // ------------------------------------------------------------------ Public active unit options

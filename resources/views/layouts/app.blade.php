@@ -97,6 +97,7 @@
             @can('viewAuditLogs')
                 <a href="{{ route('audit-logs.index') }}" class="{{ $navClass(request()->routeIs('audit-logs.*')) }}">📜 {{ __('Kumbukumbu za Ukaguzi') }}</a>
             @endcan
+            <a href="{{ route('password.edit') }}" class="{{ $navClass(request()->routeIs('password.*')) }}">🔑 {{ $authUser->has_custom_password ? __('Badili Nenosiri') : __('Weka Nenosiri') }}</a>
         </nav>
     </aside>
     <div x-show="nav" x-cloak @click="nav=false" class="fixed inset-0 z-20 bg-black/40 md:hidden"></div>
@@ -126,6 +127,12 @@
         <main class="p-4 md:p-6 space-y-6">
             @hasSection('breadcrumbs')
                 <nav class="text-xs text-slate-500">@yield('breadcrumbs')</nav>
+            @endif
+            @if(! $authUser->has_custom_password && ! request()->routeIs('password.*'))
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <span>{{ __('Bado hujaweka nenosiri lako binafsi. Weka nenosiri ili uweze kuingia pia bila Google.') }}</span>
+                    <a href="{{ route('password.edit') }}" class="rounded-md bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-600">{{ __('Weka Nenosiri') }}</a>
+                </div>
             @endif
             @include('partials.flash')
             @yield('content')
