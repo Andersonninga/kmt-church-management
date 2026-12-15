@@ -11,9 +11,29 @@ class Member extends Model
 {
     use SoftDeletes;
 
+    public const ORIGINS = [
+        'from_another_jimbo' => 'Kutoka Jimbo lingine',
+        'welcomed_other_church' => 'Anakaribishwa kutoka kanisa lingine',
+        'from_other_religion' => 'Ametoka Dini nyingine',
+        'baptized' => 'Amebatizwa',
+        'visitor' => 'Mgeni',
+        'other' => 'Nyingineyo',
+    ];
+
+    public const EMPLOYMENT_STATUSES = [
+        'employed' => 'Ameajiriwa',
+        'self_employed' => 'Amejiajiri',
+        'unemployed' => 'Hajaajiriwa',
+        'student' => 'Mwanafunzi',
+        'retired' => 'Mstaafu',
+        'other' => 'Nyingineyo',
+    ];
+
     protected $fillable = [
         'first_name', 'middle_name', 'last_name', 'gender',
-        'date_of_birth', 'phone', 'joined_on', 'is_active',
+        'date_of_birth', 'phone', 'joined_on',
+        'membership_origin', 'membership_origin_other', 'skills', 'employment_status',
+        'is_active',
     ];
 
     protected function casts(): array
@@ -48,6 +68,28 @@ class Member extends Model
     public function fullName(): string
     {
         return trim(implode(' ', array_filter([$this->first_name, $this->middle_name, $this->last_name])));
+    }
+
+    public function originLabel(): string
+    {
+        if (! $this->membership_origin) {
+            return '—';
+        }
+
+        if ($this->membership_origin === 'other' && $this->membership_origin_other) {
+            return 'Nyingineyo: '.$this->membership_origin_other;
+        }
+
+        $label = self::ORIGINS[$this->membership_origin] ?? $this->membership_origin;
+
+        return $this->membership_origin_other ? "{$label} ({$this->membership_origin_other})" : $label;
+    }
+
+    public function employmentLabel(): string
+    {
+        return $this->employment_status
+            ? (self::EMPLOYMENT_STATUSES[$this->employment_status] ?? $this->employment_status)
+            : '—';
     }
 
     public function scopeVisibleTo(Builder $query, User $user): Builder

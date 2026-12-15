@@ -51,4 +51,46 @@ class CodeGenerator
             return $code;
         });
     }
+
+    /**
+     * Generates a Diocese-Jimbo scoped member/card number like D01-J01-0001.
+     */
+    public function nextMemberNumber(Jimbo $jimbo): string
+    {
+        $jimbo->loadMissing('diocese');
+
+        $dNum = $this->extractTrailingNumber($jimbo->diocese?->code) ?? $jimbo->diocese_id;
+        $jNum = $this->extractTrailingNumber($jimbo->code) ?? $jimbo->id;
+
+        $dPart = 'D'.str_pad((string) $dNum, 2, '0', STR_PAD_LEFT);
+        $jPart = 'J'.str_pad((string) $jNum, 2, '0', STR_PAD_LEFT);
+
+        $key = "member_{$dPart}_{$jPart}";
+        $prefix = "{$dPart}-{$jPart}-";
+
+        return DB::transaction(function () use ($key, $prefix) {
+            $sequence = CodeSequence::query()->where('key', $key)->lockForUpdate()->first()
+                ?? CodeSequence::query()->create(['key' => $key, 'last_value' => 0]);
+
+            do {
+                $sequence->last_value++;
+                $code = $prefix.str_pad((string) $sequence->last_value, 4, '0', STR_PAD_LEFT);
+            } while (Member::withTrashed()->where('membership_number', $code)->exists());
+
+            $sequence->save();
+
+            return $code;
+        });
+    }
+
+    private function extractTrailingNumber(?string $code): ?int
+    {
+        if ($code !== null && preg_match('/(\d+)\s*$/', trim($code), $m)) {
+            $num = (int) $m[1];
+
+            return $num > 0 ? $num : null;
+        }
+
+        return null;
+    }
 }

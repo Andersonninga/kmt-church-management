@@ -7,7 +7,7 @@
 @endsection
 
 @section('content')
-    <form method="POST" action="{{ route('services.store') }}" class="mx-auto max-w-5xl space-y-6">
+    <form method="POST" action="{{ route('services.store') }}" enctype="multipart/form-data" class="mx-auto max-w-5xl space-y-6">
         @csrf
         @include('services._form')
         <div class="flex justify-end gap-2">

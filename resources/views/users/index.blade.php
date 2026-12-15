@@ -34,8 +34,13 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                 @forelse ($users as $u)
-                    <tr>
-                        <td class="px-3 py-2 font-medium">{{ $u->name }}</td>
+                    <tr x-data="{ deactivating: false }">
+                        <td class="px-3 py-2 font-medium">
+                            <div>{{ $u->name }}</div>
+                            @if (! $u->is_active && $u->deactivation_reason)
+                                <div class="mt-0.5 text-[11px] font-normal text-rose-700 md:hidden">Sababu: {{ $u->deactivation_reason }}</div>
+                            @endif
+                        </td>
                         <td class="px-3 py-2 text-slate-600 hidden md:table-cell">{{ $u->title ?: '—' }}</td>
                         <td class="px-3 py-2 hidden md:table-cell">{{ $u->email }}</td>
                         <td class="px-3 py-2 text-xs hidden md:table-cell">{{ $u->role->label() }}</td>
@@ -43,11 +48,38 @@
                         <td class="px-3 py-2">
                             <x-approval-badge :status="$u->approval_status" />
                         </td>
-                        <td class="px-3 py-2 hidden md:table-cell"><x-status-badge :active="$u->is_active" /></td>
-                        <td class="px-3 py-2 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center justify-end gap-3">
+                        <td class="px-3 py-2 hidden md:table-cell">
+                            <x-status-badge :active="$u->is_active" />
+                            @if (! $u->is_active && $u->deactivation_reason)
+                                <div class="mt-1 max-w-xs text-[11px] text-rose-700">
+                                    Sababu: {{ $u->deactivation_reason }}
+                                    @if ($u->statusChangedBy)
+                                        <span class="text-slate-400">({{ $u->statusChangedBy->name }})</span>
+                                    @endif
+                                </div>
+                            @endif
+                        </td>
+                        <td class="px-3 py-2 text-right">
+                            <div class="inline-flex flex-wrap items-center justify-end gap-2.5 whitespace-nowrap">
                                 @can('update', $u)
                                     <a href="{{ route('users.edit', $u) }}" class="text-xs text-sky-600 hover:underline">Hariri</a>
+                                @endcan
+                                @can('sendPasswordReset', $u)
+                                    <form method="POST" action="{{ route('users.send-password-reset', $u) }}"
+                                          onsubmit="return confirm(@js('Tuma link ya kurejesha nenosiri kwenda '.$u->email.'?'))">
+                                        @csrf
+                                        <button type="submit" class="text-xs text-sky-700 hover:underline">Reset Link</button>
+                                    </form>
+                                @endcan
+                                @can('toggleStatus', $u)
+                                    @if ($u->is_active)
+                                        <button type="button" @click="deactivating = !deactivating" class="text-xs text-amber-700 hover:underline">Zima</button>
+                                    @else
+                                        <form method="POST" action="{{ route('users.status', $u) }}">
+                                            @csrf @method('PATCH')
+                                            <button type="submit" class="text-xs font-medium text-emerald-700 hover:underline">Washa</button>
+                                        </form>
+                                    @endif
                                 @endcan
                                 @can('delete', $u)
                                     <form method="POST" action="{{ route('users.destroy', $u) }}"
@@ -58,6 +90,19 @@
                                     </form>
                                 @endcan
                             </div>
+                            @can('toggleStatus', $u)
+                                @if ($u->is_active)
+                                    <form x-show="deactivating" x-cloak method="POST" action="{{ route('users.status', $u) }}" class="mt-2 flex flex-col gap-1.5 rounded border border-amber-200 bg-amber-50 p-2 text-left">
+                                        @csrf @method('PATCH')
+                                        <input type="text" name="deactivation_reason" required minlength="5" maxlength="500"
+                                               placeholder="Andika sababu ya kuzima…" class="w-48 rounded border border-slate-300 px-2 py-1 text-xs">
+                                        <div class="flex gap-2">
+                                            <button type="submit" class="rounded bg-amber-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-amber-700">Thibitisha Kuzima</button>
+                                            <button type="button" @click="deactivating = false" class="text-[11px] text-slate-600 hover:underline">Ghairi</button>
+                                        </div>
+                                    </form>
+                                @endif
+                            @endcan
                         </td>
                     </tr>
                 @empty

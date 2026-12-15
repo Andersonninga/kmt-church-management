@@ -10,7 +10,9 @@ use App\Services\CodeGenerator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -35,7 +37,9 @@ class MemberController extends Controller
             ->when($request->filled('q'), function (Builder $q) use ($request) {
                 $like = '%'.$request->input('q').'%';
                 $q->where(fn (Builder $w) => $w->where('first_name', 'like', $like)
-                    ->orWhere('last_name', 'like', $like)->orWhere('membership_number', 'like', $like));
+                    ->orWhere('last_name', 'like', $like)
+                    ->orWhere('membership_number', 'like', $like)
+                    ->orWhere('skills', 'like', $like));
             })
             ->when($request->filled('tawi_id'), fn (Builder $q) => $q->where('tawi_id', $request->integer('tawi_id')))
             ->when(! $request->filled('tawi_id') && $request->filled('jimbo_id'),
@@ -66,6 +70,7 @@ class MemberController extends Controller
         $data = $request->validate([
             'tawi_id' => ['nullable', 'integer'],
             'jimbo_id' => ['nullable', 'integer'],
+            'membership_number' => ['nullable', 'string', 'max:40', Rule::unique('members', 'membership_number')],
             'first_name' => ['required', 'string', 'max:80'],
             'middle_name' => ['nullable', 'string', 'max:80'],
             'last_name' => ['required', 'string', 'max:80'],
@@ -73,10 +78,22 @@ class MemberController extends Controller
             'date_of_birth' => ['nullable', 'date', 'before:today'],
             'phone' => ['nullable', 'string', 'max:30'],
             'joined_on' => ['nullable', 'date', 'before_or_equal:today'],
-        ], [], ['tawi_id' => 'tawi', 'jimbo_id' => 'jimbo']);
+            'membership_origin' => ['nullable', Rule::in(array_keys(Member::ORIGINS))],
+            'membership_origin_other' => ['nullable', 'required_if:membership_origin,other', 'string', 'max:200'],
+            'skills' => ['nullable', 'string', 'max:255'],
+            'employment_status' => ['nullable', Rule::in(array_keys(Member::EMPLOYMENT_STATUSES))],
+        ], [], [
+            'tawi_id' => 'tawi',
+            'jimbo_id' => 'jimbo',
+            'membership_number' => 'namba ya mshirika',
+            'membership_origin' => 'namna alivyojiunga',
+            'membership_origin_other' => 'maelezo ya nyingineyo',
+            'skills' => 'fani / ujuzi',
+            'employment_status' => 'hali ya ajira',
+        ]);
 
-        $tawi = ! empty($data['tawi_id']) ? Tawi::query()->with('jimbo')->find($data['tawi_id']) : null;
-        $jimbo = ! $tawi && ! empty($data['jimbo_id']) ? Jimbo::query()->find($data['jimbo_id']) : null;
+        $tawi = ! empty($data['tawi_id']) ? Tawi::query()->with('jimbo.diocese')->find($data['tawi_id']) : null;
+        $jimbo = ! $tawi && ! empty($data['jimbo_id']) ? Jimbo::query()->with('diocese')->find($data['jimbo_id']) : null;
 
         if ($tawi) {
             if (! $tawi->is_active || ! $request->user()->coversTawi($tawi)) {
@@ -90,11 +107,20 @@ class MemberController extends Controller
             throw ValidationException::withMessages(['tawi_id' => 'Chagua Tawi au Jimbo (kama Jimbo halina Matawi) lililo ndani ya mamlaka yako.']);
         }
 
-        $member = DB::transaction(function () use ($data, $tawi, $jimbo, $request) {
-            $member = new Member($data);
+        $resolvedJimbo = $tawi ? $tawi->jimbo : $jimbo;
+
+        $member = DB::transaction(function () use ($data, $tawi, $jimbo, $resolvedJimbo, $request) {
+            $attributes = Arr::except($data, ['tawi_id', 'jimbo_id', 'membership_number']);
+            if (($attributes['membership_origin'] ?? null) !== 'other' && empty($attributes['membership_origin_other'])) {
+                $attributes['membership_origin_other'] = null;
+            }
+
+            $member = new Member($attributes);
             $member->tawi_id = $tawi?->id;
             $member->jimbo_id = $tawi ? $tawi->jimbo_id : $jimbo->id;
-            $member->membership_number = $this->codes->next('member');
+            $member->membership_number = ! empty($data['membership_number'])
+                ? strtoupper(trim($data['membership_number']))
+                : $this->codes->nextMemberNumber($resolvedJimbo);
             $member->created_by = $request->user()->id;
             $member->save();
 

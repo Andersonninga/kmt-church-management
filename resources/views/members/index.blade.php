@@ -18,21 +18,30 @@
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                <tr><th class="px-3 py-2 hidden md:table-cell">Namba</th><th class="px-3 py-2">Jina</th><th class="px-3 py-2 hidden md:table-cell">Jinsia</th><th class="px-3 py-2">Tawi</th><th class="px-3 py-2 hidden md:table-cell">Jimbo</th><th class="px-3 py-2 hidden md:table-cell">Dayosisi</th><th class="px-3 py-2">Simu</th></tr>
+                <tr><th class="px-3 py-2 hidden md:table-cell">Namba</th><th class="px-3 py-2">Jina</th><th class="px-3 py-2 hidden md:table-cell">Jinsia</th><th class="px-3 py-2">Tawi</th><th class="px-3 py-2 hidden md:table-cell">Jimbo</th><th class="px-3 py-2 hidden lg:table-cell">Alivyojiunga</th><th class="px-3 py-2 hidden lg:table-cell">Fani / Ajira</th><th class="px-3 py-2">Simu</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                 @forelse ($members as $m)
                     <tr>
                         <td class="px-3 py-2 font-mono text-xs hidden md:table-cell">{{ $m->membership_number }}</td>
-                        <td class="px-3 py-2 font-medium">{{ $m->fullName() }}</td>
+                        <td class="px-3 py-2 font-medium">
+                            <div>{{ $m->fullName() }}</div>
+                            <div class="text-[11px] font-mono text-slate-500 md:hidden">{{ $m->membership_number }}</div>
+                        </td>
                         <td class="px-3 py-2 hidden md:table-cell">{{ $m->gender === 'male' ? 'Me' : 'Ke' }}</td>
                         <td class="px-3 py-2">{{ $m->tawi?->name ?? '— (Moja kwa moja Jimboni)' }}</td>
                         <td class="px-3 py-2 hidden md:table-cell">{{ $m->resolvedJimbo()?->name }}</td>
-                        <td class="px-3 py-2 hidden md:table-cell">{{ $m->resolvedJimbo()?->diocese?->name }}</td>
+                        <td class="px-3 py-2 text-xs text-slate-600 hidden lg:table-cell">{{ $m->originLabel() }}</td>
+                        <td class="px-3 py-2 text-xs text-slate-600 hidden lg:table-cell">
+                            <div>{{ $m->skills ?: '—' }}</div>
+                            @if ($m->employment_status)
+                                <div class="text-slate-400">{{ $m->employmentLabel() }}</div>
+                            @endif
+                        </td>
                         <td class="px-3 py-2">{{ $m->phone }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-3 py-6 text-center text-slate-500">Hakuna washirika.</td></tr>
+                    <tr><td colspan="8" class="px-3 py-6 text-center text-slate-500">Hakuna washirika.</td></tr>
                 @endforelse
                 </tbody>
             </table>

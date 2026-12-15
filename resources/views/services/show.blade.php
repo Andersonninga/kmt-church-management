@@ -103,4 +103,85 @@
             </div>
         </x-card>
     </div>
+
+    @if ($service->people->isNotEmpty())
+        <x-card title="Wageni, Waliobatizwa na Waliokaribishwa ({{ $service->people->count() }})">
+            <div class="grid gap-6 lg:grid-cols-3">
+                @foreach (App\Models\ChurchServicePerson::CATEGORIES as $catKey => $catLabel)
+                    @php $group = $service->people->where('category', $catKey); @endphp
+                    @if ($group->isNotEmpty())
+                        <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                            <h4 class="mb-3 text-xs font-semibold uppercase tracking-wide text-sky-700">{{ $catLabel }} ({{ $group->count() }})</h4>
+                            <ul class="space-y-2.5 text-sm">
+                                @foreach ($group as $p)
+                                    <li class="rounded border border-slate-200 bg-white p-2.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-semibold text-slate-800">{{ $p->fullName() }}</span>
+                                            <span class="text-[11px] font-mono text-sky-700">{{ $p->member?->membership_number }}</span>
+                                        </div>
+                                        <div class="mt-1 text-xs text-slate-500">
+                                            {{ $p->gender === 'male' ? 'Me' : 'Ke' }}
+                                            @if ($p->phone) · {{ $p->phone }} @endif
+                                            @if ($p->origin) · {{ $p->origin }} @endif
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+        </x-card>
+    @endif
+
+    @if ($service->photos->isNotEmpty())
+        <x-card title="Picha za Matukio ya Ibada ({{ $service->photos->count() }})">
+            <div x-data="{ activePhoto: null }">
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($service->photos as $photo)
+                        @php
+                            $photoData = [
+                                'url' => route('services.photos.view', [$service, $photo]),
+                                'downloadUrl' => route('services.photos.download', [$service, $photo]),
+                                'caption' => $photo->caption ?: $photo->original_name,
+                            ];
+                        @endphp
+                        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                            <button type="button" @click="activePhoto = @js($photoData)" class="block w-full overflow-hidden bg-slate-100">
+                                <img src="{{ $photoData['url'] }}" alt="{{ $photoData['caption'] }}"
+                                     class="h-48 w-full object-cover transition hover:scale-105">
+                            </button>
+                            <div class="p-3">
+                                <p class="text-sm font-medium text-slate-800">{{ $photo->caption ?: 'Picha ya tukio la ibada' }}</p>
+                                <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+                                    <span>{{ $photo->humanSize() }}</span>
+                                    <div class="flex gap-3">
+                                        <button type="button" @click="activePhoto = @js($photoData)" class="text-sky-700 hover:underline">👁️ Angalia</button>
+                                        <a href="{{ $photoData['downloadUrl'] }}" class="text-slate-600 hover:underline">⬇️ Pakua</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                {{-- Photo Lightbox Modal --}}
+                <div x-show="activePhoto" x-cloak @keydown.escape.window="activePhoto = null"
+                     class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+                    <div @click.outside="activePhoto = null" class="max-w-3xl w-full overflow-hidden rounded-xl bg-white shadow-2xl">
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+                            <span class="truncate font-semibold text-slate-800" x-text="activePhoto?.caption"></span>
+                            <div class="flex items-center gap-3 text-xs">
+                                <a :href="activePhoto?.downloadUrl" class="rounded bg-sky-500 px-3 py-1.5 font-semibold text-white hover:bg-sky-600">⬇️ Pakua</a>
+                                <button type="button" @click="activePhoto = null" class="rounded border border-slate-300 px-2.5 py-1 text-slate-600 hover:bg-slate-50">✕ Funga</button>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900 p-4 text-center">
+                            <img :src="activePhoto?.url" :alt="activePhoto?.caption" class="mx-auto max-h-[75vh] rounded object-contain">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </x-card>
+    @endif
 @endsection

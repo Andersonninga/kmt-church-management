@@ -12,13 +12,33 @@
         </div>
     </form>
 
+    @can('sendPasswordReset', $user)
+        <div class="mx-auto mt-6 max-w-4xl rounded-lg border border-sky-200 bg-sky-50/70 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-semibold text-sky-900">Kurejesha Nenosiri kwa Barua Pepe</h3>
+                    <p class="mt-1 text-xs text-sky-800">
+                        Mtumiaji atapokea link kwenye barua pepe yake (<strong>{{ $user->email }}</strong>) ili aweke nenosiri jipya yeye mwenyewe.
+                    </p>
+                </div>
+                <form method="POST" action="{{ route('users.send-password-reset', $user) }}"
+                      onsubmit="return confirm(@js('Tuma link ya kurejesha nenosiri kwenda '.$user->email.'?'))">
+                    @csrf
+                    <button type="submit" class="rounded-md bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700">
+                        Tuma Link ya Kureset Nenosiri
+                    </button>
+                </form>
+            </div>
+        </div>
+    @endcan
+
     @can('delete', $user)
         <div class="mx-auto mt-6 max-w-4xl rounded-lg border border-rose-200 bg-rose-50/70 p-5">
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h3 class="text-sm font-semibold text-rose-800">Futa Akaunti ya Mtumiaji</h3>
                     <p class="mt-1 text-xs text-rose-700">
-                        Akaunti ya <strong>{{ $user->name }}</strong> ({{ $user->email }}) itafutwa kabisa. Kumbukumbu za ukaguzi na data za kanisa zitaendelea kuhifadhiwa.
+                        Akaunti ya <strong>{{ $user->name }}</strong> ({{ $user->email }}) itafutwa kabisa na ngazi yake husika. Kumbukumbu za ukaguzi na data za kanisa zitaendelea kuhifadhiwa.
                     </p>
                 </div>
                 <form method="POST" action="{{ route('users.destroy', $user) }}"

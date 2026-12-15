@@ -23,6 +23,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'title', 'email', 'google_id', 'email_verified_at', 'phone', 'password', 'has_custom_password', 'role',
         'diocese_id', 'jimbo_id', 'tawi_id', 'is_active',
+        'deactivation_reason', 'status_changed_at', 'status_changed_by',
         'approval_status', 'approval_decided_at', 'approval_decided_by', 'approval_note',
     ];
 
@@ -37,6 +38,7 @@ class User extends Authenticatable
             'has_custom_password' => 'boolean',
             'role' => UserRole::class,
             'is_active' => 'boolean',
+            'status_changed_at' => 'datetime',
             'approval_status' => ApprovalStatus::class,
             'approval_decided_at' => 'datetime',
         ];
@@ -63,6 +65,12 @@ class User extends Authenticatable
     public function approvalDecidedBy(): BelongsTo
     {
         return $this->belongsTo(self::class, 'approval_decided_by');
+    }
+
+    /** The administrator who last activated or deactivated this account. */
+    public function statusChangedBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'status_changed_by');
     }
 
     // ------------------------------------------------------------------ approval
@@ -236,6 +244,33 @@ class User extends Authenticatable
         return $this->canAssign($target->role, $target->assignedUnit());
     }
 
+    public function isSameUnitLevel(User $other): bool
+    {
+        if ($this->isNational() && $other->isNational()) {
+            return true;
+        }
+
+        return match ($this->role) {
+            UserRole::DioceseAdmin => $other->role === UserRole::DioceseAdmin && self::sameId($this->diocese_id, $other->diocese_id),
+            UserRole::JimboAdmin => $other->role === UserRole::JimboAdmin && self::sameId($this->jimbo_id, $other->jimbo_id),
+            UserRole::TawiAdmin => $other->role === UserRole::TawiAdmin && self::sameId($this->tawi_id, $other->tawi_id),
+            default => false,
+        };
+    }
+
+    public function canDeleteUser(User $target): bool
+    {
+        if ($target->is($this)) {
+            return false;
+        }
+
+        if ($target->isSuperAdmin() && ! $this->isSuperAdmin()) {
+            return false;
+        }
+
+        return $this->isSameUnitLevel($target);
+    }
+
     public function scopeManageableBy(Builder $query, User $manager): Builder
     {
         $nationalRoles = [UserRole::NationalAdmin->value, UserRole::DioceseAdmin->value, UserRole::JimboAdmin->value, UserRole::TawiAdmin->value];
@@ -252,6 +287,32 @@ class User extends Authenticatable
             UserRole::JimboAdmin => $query->where('role', UserRole::TawiAdmin->value)
                 ->whereHas('tawi', fn (Builder $t) => $t->where('tawis.jimbo_id', $manager->jimbo_id ?? 0)),
             default => $query->whereRaw('1 = 0'),
+        };
+    }
+
+    public function scopeVisibleInUsersList(Builder $query, User $manager): Builder
+    {
+        $nationalRoles = [UserRole::NationalAdmin->value, UserRole::DioceseAdmin->value, UserRole::JimboAdmin->value, UserRole::TawiAdmin->value];
+
+        return match ($manager->role) {
+            UserRole::SuperAdmin => $query,
+            UserRole::NationalAdmin => $query->whereIn('role', $nationalRoles),
+            UserRole::DioceseAdmin => $query->where(function (Builder $w) use ($manager) {
+                $w->where(fn (Builder $q) => $q->where('role', UserRole::DioceseAdmin->value)
+                    ->where('diocese_id', $manager->diocese_id ?? 0))
+                    ->orWhere(fn (Builder $q) => $q->where('role', UserRole::JimboAdmin->value)
+                        ->whereHas('jimbo', fn (Builder $j) => $j->where('majimbo.diocese_id', $manager->diocese_id ?? 0)))
+                    ->orWhere(fn (Builder $q) => $q->where('role', UserRole::TawiAdmin->value)
+                        ->whereHas('tawi.jimbo', fn (Builder $j) => $j->where('majimbo.diocese_id', $manager->diocese_id ?? 0)));
+            }),
+            UserRole::JimboAdmin => $query->where(function (Builder $w) use ($manager) {
+                $w->where(fn (Builder $q) => $q->where('role', UserRole::JimboAdmin->value)
+                    ->where('jimbo_id', $manager->jimbo_id ?? 0))
+                    ->orWhere(fn (Builder $q) => $q->where('role', UserRole::TawiAdmin->value)
+                        ->whereHas('tawi', fn (Builder $t) => $t->where('tawis.jimbo_id', $manager->jimbo_id ?? 0)));
+            }),
+            UserRole::TawiAdmin => $query->where('role', UserRole::TawiAdmin->value)
+                ->where('tawi_id', $manager->tawi_id ?? 0),
         };
     }
 

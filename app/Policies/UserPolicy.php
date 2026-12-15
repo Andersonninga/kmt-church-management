@@ -8,7 +8,7 @@ class UserPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->assignableRoles() !== [];
+        return true;
     }
 
     public function create(User $user): bool
@@ -29,6 +29,16 @@ class UserPolicy
 
     public function delete(User $user, User $target): bool
     {
-        return $user->isSuperAdmin() && ! $target->is($user);
+        return $user->canDeleteUser($target);
+    }
+
+    public function toggleStatus(User $user, User $target): bool
+    {
+        return ! $target->is($user) && ($user->canManageUser($target) || $user->canDeleteUser($target));
+    }
+
+    public function sendPasswordReset(User $user, User $target): bool
+    {
+        return ! $target->is($user) && ($user->canManageUser($target) || $user->canDeleteUser($target));
     }
 }

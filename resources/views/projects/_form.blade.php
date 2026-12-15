@@ -7,12 +7,22 @@
     @endforeach
 </datalist>
 
-<div x-data="{ level: @js($currentLevel) }" class="space-y-6">
+<div x-data="{
+    level: @js($currentLevel),
+    departmentId: @js((string) old('department_id', $project->department_id ?? '')),
+    departments: @js($departments->map(fn ($d) => ['id' => (string) $d->id, 'name' => $d->name, 'level' => $d->level])->values()),
+    filteredDepartments() { return this.departments.filter(d => d.level === this.level); },
+    onLevelChange() {
+        if (!this.filteredDepartments().some(d => d.id === String(this.departmentId))) {
+            this.departmentId = '';
+        }
+    }
+}" class="space-y-6">
     <x-card title="Ngazi na Kitengo cha Mradi">
         <div class="grid gap-4 md:grid-cols-2">
             <div>
                 <label for="level" class="block text-sm font-medium text-slate-700">Ngazi (Sector) <span class="text-red-600">*</span></label>
-                <select id="level" name="level" x-model="level" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                <select id="level" name="level" x-model="level" @change="onLevelChange()" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($allowedLevels as $val => $label)
                         <option value="{{ $val }}">{{ $label }}</option>
                     @endforeach
@@ -21,12 +31,13 @@
             </div>
             <div>
                 <label for="department_id" class="block text-sm font-medium text-slate-700">Idara Husika (hiari)</label>
-                <select id="department_id" name="department_id" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                <select id="department_id" name="department_id" x-model="departmentId" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
                     <option value="">— Hakuna / Mradi wa Jumla —</option>
-                    @foreach ($departments as $dept)
-                        <option value="{{ $dept->id }}" @selected((string) old('department_id', $project->department_id) === (string) $dept->id)>{{ $dept->name }}</option>
-                    @endforeach
+                    <template x-for="dept in filteredDepartments()" :key="dept.id">
+                        <option :value="dept.id" :selected="dept.id === String(departmentId)" x-text="dept.name"></option>
+                    </template>
                 </select>
+                @error('department_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </div>
         </div>
         <input type="hidden" name="diocese_id" value="{{ $selected['diocese'] }}">

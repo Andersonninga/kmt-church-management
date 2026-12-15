@@ -94,6 +94,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // ---------------------------------------------------------------- Registration documents
     Route::post('/documents/{unitType}/{unitId}', [DocumentController::class, 'store'])
         ->whereIn('unitType', ['diocese', 'jimbo', 'tawi'])->whereNumber('unitId')->name('documents.store');
+    Route::get('/documents/{document}/view', [DocumentController::class, 'view'])->name('documents.view');
     Route::get('/documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
     Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
 
@@ -156,6 +157,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
     Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::patch('/users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.status');
+    Route::post('/users/{user}/send-password-reset', [UserController::class, 'sendPasswordReset'])->name('users.send-password-reset');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
     // ---------------------------------------------------------------- Membership & finance (hierarchy consumers)
@@ -175,6 +178,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/services/{service}/edit', [ChurchServiceController::class, 'edit'])->name('services.edit');
     Route::put('/services/{service}', [ChurchServiceController::class, 'update'])->name('services.update');
     Route::delete('/services/{service}', [ChurchServiceController::class, 'destroy'])->name('services.destroy');
+    Route::get('/services/{service}/photos/{photo}', [ChurchServiceController::class, 'viewPhoto'])->name('services.photos.view');
+    Route::get('/services/{service}/photos/{photo}/download', [ChurchServiceController::class, 'downloadPhoto'])->name('services.photos.download');
 
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 });

@@ -62,6 +62,23 @@ function orgSelector(cfg) {
 }
 
 /**
+ * Toggle password visibility inside any .kmt-password-wrap container.
+ */
+window.togglePasswordVisibility = function (btn) {
+    const wrap = btn.closest('.kmt-password-wrap');
+    if (!wrap) return;
+    const input = wrap.querySelector('input');
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    const open = btn.querySelector('.eye-open');
+    const closed = btn.querySelector('.eye-closed');
+    if (open) open.classList.toggle('hidden', show);
+    if (closed) closed.classList.toggle('hidden', !show);
+};
+
+/**
  * Searchable, expandable organizational tree:
  * KMT → Dayosisi → Jimbo → Tawi.
  */
@@ -114,3 +131,20 @@ function orgTree(tree) {
         },
     };
 }
+
+/**
+ * Toggle password visibility inside any .kmt-password-wrap container.
+ */
+window.togglePasswordVisibility = function (btn) {
+    const wrap = btn.closest('.kmt-password-wrap');
+    if (!wrap) return;
+    const input = wrap.querySelector('input');
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    const open = btn.querySelector('.eye-open');
+    const closed = btn.querySelector('.eye-closed');
+    if (open) open.classList.toggle('hidden', show);
+    if (closed) closed.classList.toggle('hidden', !show);
+};

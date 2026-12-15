@@ -6,6 +6,8 @@
     $allPresetServices = array_merge($sundayServices, $otherServices);
     $currentServiceName = old('service_name', $service->service_name ?: 'Ibada ya Jumapili');
     $initialChoice = in_array($currentServiceName, $allPresetServices, true) ? $currentServiceName : 'Ibada Nyingine';
+    $initialPeople = array_values(old('people', $people ?? []));
+    $existingPhotosList = $existingPhotos ?? collect();
 @endphp
 
 <datalist id="kmt-offering-types">
@@ -25,6 +27,65 @@
     children: {{ (int) old('attendance_children', $service->attendance_children ?? 0) }},
     manualTotal: {{ (int) old('attendance_total', $service->attendance_total ?? 0) }},
     rows: @js(array_values($initialOfferings)),
+    nextPersonKey: 1,
+    peopleRows: @js($initialPeople).map((p, idx) => ({
+        _k: idx + 1000,
+        id: p.id || '',
+        category: p.category || 'visitor',
+        first_name: p.first_name || '',
+        middle_name: p.middle_name || '',
+        last_name: p.last_name || '',
+        gender: p.gender || 'male',
+        phone: p.phone || '',
+        origin: p.origin || '',
+        notes: p.notes || '',
+    })),
+    showVisitors: @js(collect($initialPeople)->contains('category', 'visitor')),
+    showBaptized: @js(collect($initialPeople)->contains('category', 'baptized')),
+    showWelcomed: @js(collect($initialPeople)->contains('category', 'welcomed')),
+    existingPhotoCount: {{ $existingPhotosList->count() }},
+    removedPhotoIds: @js(array_map('strval', old('remove_photos', []))),
+    photoSlots: [{ _k: 1, error: '' }],
+    nextPhotoKey: 2,
+    remainingPhotos() { return Math.max(0, this.existingPhotoCount - this.removedPhotoIds.length); },
+    canAddPhoto() { return (this.remainingPhotos() + this.photoSlots.length) < 3; },
+    addPhotoSlot() { if (this.canAddPhoto()) this.photoSlots.push({ _k: this.nextPhotoKey++, error: '' }); },
+    removePhotoSlot(idx) { this.photoSlots.splice(idx, 1); },
+    checkPhotoSize(event, slot) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) { slot.error = ''; return; }
+        if (!file.type.startsWith('image/')) {
+            slot.error = 'Tafadhali chagua faili la picha pekee.';
+        } else if (file.size > 300 * 1024) {
+            slot.error = 'Picha hii ina ' + Math.round(file.size / 1024) + 'KB — isizidi 300KB.';
+        } else {
+            slot.error = '';
+        }
+    },
+    peopleByCat(cat) { return this.peopleRows.filter(p => p.category === cat); },
+    addPerson(cat) {
+        this.peopleRows.push({
+            _k: this.nextPersonKey++,
+            id: '',
+            category: cat,
+            first_name: '',
+            middle_name: '',
+            last_name: '',
+            gender: 'male',
+            phone: '',
+            origin: '',
+            notes: '',
+        });
+    },
+    removePerson(person) {
+        const idx = this.peopleRows.indexOf(person);
+        if (idx !== -1) this.peopleRows.splice(idx, 1);
+    },
+    toggleCategory(cat, flagName) {
+        if (this[flagName] && this.peopleByCat(cat).length === 0) {
+            this.addPerson(cat);
+        }
+    },
     breakdownSum() { return (Number(this.adults)||0) + (Number(this.children)||0); },
     displayTotal() { return this.breakdownSum() > 0 ? this.breakdownSum() : (Number(this.manualTotal)||0); },
     offeringsTotal() { return this.rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0); },
@@ -160,5 +221,132 @@
             <x-field name="announcements" type="textarea" rows="4" label="Matangazo ya Siku (Announcements)" :value="$service->announcements" hint="Andika matangazo yote yaliyotolewa kwenye ibada hii." />
             <x-field name="notes" type="textarea" rows="2" label="Maelezo ya Ziada (hiari)" :value="$service->notes" />
         </div>
+    </x-card>
+
+    <x-card title="Wageni, Waliobatizwa na Waliokaribishwa (hiari)">
+        <p class="mb-3 text-xs text-slate-500">
+            Chagua kama kulikuwa na wageni, waliobatizwa au waliokaribishwa siku hii. Watakaorekodiwa hapa wataongezwa pia moja kwa moja kwenye orodha ya <strong>Washirika</strong>.
+        </p>
+        <div class="flex flex-wrap gap-4 border-b border-slate-100 pb-3 text-sm">
+            <label class="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" x-model="showVisitors" @change="toggleCategory('visitor', 'showVisitors')"> Wageni
+            </label>
+            <label class="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" x-model="showBaptized" @change="toggleCategory('baptized', 'showBaptized')"> Waliobatizwa
+            </label>
+            <label class="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" x-model="showWelcomed" @change="toggleCategory('welcomed', 'showWelcomed')"> Waliokaribishwa
+            </label>
+        </div>
+
+        @foreach ([
+            ['cat' => 'visitor', 'flag' => 'showVisitors', 'title' => 'Wageni (Visitors)', 'originLabel' => 'Ametokea Wapi / Kanisa', 'originPlaceholder' => 'Mf. KMT Dodoma / Mgeni'],
+            ['cat' => 'baptized', 'flag' => 'showBaptized', 'title' => 'Waliobatizwa (Baptized)', 'originLabel' => 'Maelezo / Mahali', 'originPlaceholder' => 'Mf. Darasa la Ubatizo'],
+            ['cat' => 'welcomed', 'flag' => 'showWelcomed', 'title' => 'Waliokaribishwa (Welcomed)', 'originLabel' => 'Kutoka Kanisa / Jimbo Gani', 'originPlaceholder' => 'Mf. KMT Mwanza / Kanisa lingine'],
+        ] as $section)
+            <div x-show="{{ $section['flag'] }}" x-cloak class="mt-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-xs font-semibold uppercase tracking-wide text-sky-700">{{ $section['title'] }}</h4>
+                    <button type="button" @click="addPerson('{{ $section['cat'] }}')" class="rounded bg-sky-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-sky-600">
+                        + Ongeza
+                    </button>
+                </div>
+                <template x-for="person in peopleByCat('{{ $section['cat'] }}')" :key="person._k">
+                    <div class="grid gap-2 rounded border border-slate-200 bg-white p-2.5 md:grid-cols-12 items-end">
+                        <input type="hidden" :name="'people[' + peopleRows.indexOf(person) + '][id]'" :value="person.id">
+                        <input type="hidden" :name="'people[' + peopleRows.indexOf(person) + '][category]'" value="{{ $section['cat'] }}">
+                        <div class="md:col-span-2">
+                            <label class="block text-[11px] font-medium text-slate-600">Jina la Kwanza *</label>
+                            <input type="text" :name="'people[' + peopleRows.indexOf(person) + '][first_name]'" x-model="person.first_name"
+                                   :required="{{ $section['flag'] }}" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-[11px] font-medium text-slate-600">Jina la Kati</label>
+                            <input type="text" :name="'people[' + peopleRows.indexOf(person) + '][middle_name]'" x-model="person.middle_name"
+                                   class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-[11px] font-medium text-slate-600">Jina la Ukoo *</label>
+                            <input type="text" :name="'people[' + peopleRows.indexOf(person) + '][last_name]'" x-model="person.last_name"
+                                   :required="{{ $section['flag'] }}" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm">
+                        </div>
+                        <div class="md:col-span-1">
+                            <label class="block text-[11px] font-medium text-slate-600">Jinsia</label>
+                            <select :name="'people[' + peopleRows.indexOf(person) + '][gender]'" x-model="person.gender"
+                                    class="mt-0.5 w-full rounded border border-slate-300 px-1.5 py-1 text-sm">
+                                <option value="male">Me</option>
+                                <option value="female">Ke</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-[11px] font-medium text-slate-600">Simu</label>
+                            <input type="text" :name="'people[' + peopleRows.indexOf(person) + '][phone]'" x-model="person.phone"
+                                   class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-[11px] font-medium text-slate-600">{{ $section['originLabel'] }}</label>
+                            <input type="text" :name="'people[' + peopleRows.indexOf(person) + '][origin]'" x-model="person.origin"
+                                   placeholder="{{ $section['originPlaceholder'] }}" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm">
+                        </div>
+                        <div class="md:col-span-1 text-right">
+                            <button type="button" @click="removePerson(person)"
+                                    class="rounded border border-red-300 px-2 py-1 text-xs text-red-600 hover:bg-red-50">✕</button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        @endforeach
+    </x-card>
+
+    <x-card title="Picha za Matukio ya Ibada (Zisizidi 3 · Kila moja isizidi 300KB)">
+        <x-slot:actions>
+            <button type="button" @click="addPhotoSlot()" x-show="canAddPhoto()"
+                    class="rounded-md bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-600">+ Ongeza Picha</button>
+        </x-slot:actions>
+
+        <p class="mb-3 text-xs text-slate-500">
+            Pakia picha chache za matukio ya ibada (aina yoyote ya picha kama JPG, PNG, WEBP, GIF; ukubwa usizidi <strong>300KB</strong> kwa picha) pamoja na maelezo (caption).
+        </p>
+
+        @if ($existingPhotosList->isNotEmpty())
+            <div class="mb-4 grid gap-3 sm:grid-cols-3">
+                @foreach ($existingPhotosList as $ep)
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                        <img src="{{ route('services.photos.view', [$service, $ep]) }}" alt="{{ $ep->caption ?: $ep->original_name }}"
+                             class="mb-2 h-28 w-full rounded object-cover">
+                        <input type="text" name="existing_captions[{{ $ep->id }}]" value="{{ old('existing_captions.'.$ep->id, $ep->caption) }}"
+                               placeholder="Maelezo (Caption)" class="mb-2 w-full rounded border border-slate-300 px-2 py-1 text-xs">
+                        <label class="flex items-center gap-1.5 text-rose-700 cursor-pointer">
+                            <input type="checkbox" name="remove_photos[]" value="{{ $ep->id }}" x-model="removedPhotoIds"> Ondoa picha hii ({{ $ep->humanSize() }})
+                        </label>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        <div class="space-y-2" x-show="remainingPhotos() < 3">
+            <template x-for="(slot, sIdx) in photoSlots" :key="slot._k">
+                <div class="grid gap-3 rounded-md bg-slate-50 p-3 md:grid-cols-12 items-start">
+                    <div class="md:col-span-5">
+                        <label class="block text-xs font-medium text-slate-600">Chagua Picha (≤ 300KB)</label>
+                        <input type="file" name="photos[]" accept="image/*" @change="checkPhotoSize($event, slot)"
+                               class="mt-1 block w-full text-xs">
+                        <p x-show="slot.error" x-text="slot.error" class="mt-1 text-xs font-medium text-red-600"></p>
+                    </div>
+                    <div class="md:col-span-6">
+                        <label class="block text-xs font-medium text-slate-600">Maelezo / Caption ya Picha</label>
+                        <input type="text" name="photo_captions[]" placeholder="Mf. Ubatizo wa washirika wapya / Kwaya ikihudumu"
+                               class="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+                    </div>
+                    <div class="md:col-span-1 pt-5 text-right">
+                        <button type="button" @click="removePhotoSlot(sIdx)" x-show="photoSlots.length > 1"
+                                class="rounded border border-red-300 px-2 py-1 text-xs text-red-600 hover:bg-red-50">✕</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        @error('photos')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
+        @error('photos.*')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
     </x-card>
 </div>

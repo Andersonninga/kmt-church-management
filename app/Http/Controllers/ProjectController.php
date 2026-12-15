@@ -84,7 +84,7 @@ class ProjectController extends Controller
             'project' => new OrganizationalProject(['level' => $defaultLevel, 'status' => 'active', 'budget' => 0]),
             'allowedLevels' => $allowed,
             'selected' => $this->preselectedUnits($user),
-            'departments' => OrganizationalDepartment::query()->visibleTo($user)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'level']),
+            'departments' => $this->departmentsForUnit($user),
         ]);
     }
 
@@ -95,6 +95,7 @@ class ProjectController extends Controller
 
         $data = $this->validateProject($request, $user);
         $unit = $this->resolveAndAuthorizeUnit($user, $data['level'], $data);
+        $this->ensureDepartmentMatchesUnit($data['department_id'] ?? null, $data['level'], $unit);
 
         $project = OrganizationalProject::create(Arr::only($data, [
             'level', 'department_id', 'name', 'code', 'category', 'description',
@@ -138,7 +139,7 @@ class ProjectController extends Controller
             'project' => $project->load('projectable'),
             'allowedLevels' => $this->allowedLevels($user),
             'selected' => $this->selectedFromProject($project),
-            'departments' => OrganizationalDepartment::query()->visibleTo($user)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'level']),
+            'departments' => $this->departmentsForUnit($user, $project),
         ]);
     }
 
@@ -149,6 +150,7 @@ class ProjectController extends Controller
 
         $data = $this->validateProject($request, $user);
         $unit = $this->resolveAndAuthorizeUnit($user, $data['level'], $data);
+        $this->ensureDepartmentMatchesUnit($data['department_id'] ?? null, $data['level'], $unit);
 
         $before = $project->only(['name', 'category', 'status', 'budget', 'department_id']);
 
@@ -297,6 +299,63 @@ class ProjectController extends Controller
         }
 
         return $unit;
+    }
+
+    /** Only departments belonging to the user's own sector/unit (or the project's unit). */
+    private function departmentsForUnit(User $user, ?OrganizationalProject $project = null)
+    {
+        $level = $project?->level ?? match ($user->role) {
+            UserRole::SuperAdmin, UserRole::NationalAdmin => OrganizationalProject::LEVEL_NATIONAL,
+            UserRole::DioceseAdmin => OrganizationalProject::LEVEL_DIOCESE,
+            UserRole::JimboAdmin => OrganizationalProject::LEVEL_JIMBO,
+            UserRole::TawiAdmin => OrganizationalProject::LEVEL_TAWI,
+        };
+
+        $unitType = $project?->projectable_type ?? match ($user->role) {
+            UserRole::DioceseAdmin => 'diocese',
+            UserRole::JimboAdmin => 'jimbo',
+            UserRole::TawiAdmin => 'tawi',
+            default => null,
+        };
+
+        $unitId = $project?->projectable_id ?? match ($user->role) {
+            UserRole::DioceseAdmin => $user->diocese_id,
+            UserRole::JimboAdmin => $user->jimbo_id,
+            UserRole::TawiAdmin => $user->tawi_id,
+            default => null,
+        };
+
+        return OrganizationalDepartment::query()
+            ->where('is_active', true)
+            ->where('level', $level)
+            ->when(
+                $level === OrganizationalProject::LEVEL_NATIONAL,
+                fn (Builder $q) => $q->whereNull('departmentable_id'),
+                fn (Builder $q) => $q->where('departmentable_type', $unitType)->where('departmentable_id', $unitId ?? 0)
+            )
+            ->orderBy('name')
+            ->get(['id', 'name', 'level']);
+    }
+
+    private function ensureDepartmentMatchesUnit(mixed $departmentId, string $level, ?Model $unit): void
+    {
+        if (empty($departmentId)) {
+            return;
+        }
+
+        $dept = OrganizationalDepartment::query()->find($departmentId);
+        $matchesUnit = $dept
+            && $dept->level === $level
+            && (
+                ($level === OrganizationalProject::LEVEL_NATIONAL && $dept->departmentable_id === null)
+                || ($unit !== null && $dept->departmentable_type === $unit->getMorphClass() && (int) $dept->departmentable_id === (int) $unit->getKey())
+            );
+
+        if (! $matchesUnit) {
+            throw ValidationException::withMessages([
+                'department_id' => 'Idara iliyochaguliwa hailingani na ngazi au kitengo cha mradi huu.',
+            ]);
+        }
     }
 
     /** @return array{diocese: int|null, jimbo: int|null, tawi: int|null} */

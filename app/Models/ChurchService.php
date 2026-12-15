@@ -78,6 +78,16 @@ class ChurchService extends Model
         return $this->hasMany(ServiceOffering::class, 'church_service_id');
     }
 
+    public function people(): HasMany
+    {
+        return $this->hasMany(ChurchServicePerson::class, 'church_service_id');
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ChurchServicePhoto::class, 'church_service_id');
+    }
+
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');

@@ -47,7 +47,7 @@ class PasswordResetController extends Controller
             } catch (\Throwable) {
             }
 
-            return back()->withInput()->with('error', $this->describeMailError($e));
+            return back()->withInput()->with('error', self::describeMailError($e));
         }
 
         return match ($status) {
@@ -106,7 +106,7 @@ class PasswordResetController extends Controller
         ]);
     }
 
-    private function describeMailError(\Throwable $e): string
+    public static function describeMailError(\Throwable $e): string
     {
         $msg = preg_replace('/:\/\/([^:\s]+):([^@\s]+)@/', '://$1:***@', $e->getMessage()) ?? $e->getMessage();
 

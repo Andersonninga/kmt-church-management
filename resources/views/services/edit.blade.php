@@ -8,7 +8,7 @@
 @endsection
 
 @section('content')
-    <form method="POST" action="{{ route('services.update', $service) }}" class="mx-auto max-w-5xl space-y-6">
+    <form method="POST" action="{{ route('services.update', $service) }}" enctype="multipart/form-data" class="mx-auto max-w-5xl space-y-6">
         @csrf @method('PUT')
         @include('services._form')
         <div class="flex justify-end gap-2">
