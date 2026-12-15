@@ -186,24 +186,10 @@ class LeaderController extends Controller
             ->with('success', "Kiongozi \"{$name}\" ameondolewa.");
     }
 
-    /** @return array<string, string> */
+    /** Each level manages only its OWN leaders. @return array<string, string> */
     private function allowedLevels(User $user): array
     {
-        return match ($user->role) {
-            UserRole::SuperAdmin, UserRole::NationalAdmin => OrganizationalLeader::LEVELS,
-            UserRole::DioceseAdmin => Arr::only(OrganizationalLeader::LEVELS, [
-                OrganizationalLeader::LEVEL_DIOCESE,
-                OrganizationalLeader::LEVEL_JIMBO,
-                OrganizationalLeader::LEVEL_TAWI,
-            ]),
-            UserRole::JimboAdmin => Arr::only(OrganizationalLeader::LEVELS, [
-                OrganizationalLeader::LEVEL_JIMBO,
-                OrganizationalLeader::LEVEL_TAWI,
-            ]),
-            UserRole::TawiAdmin => Arr::only(OrganizationalLeader::LEVELS, [
-                OrganizationalLeader::LEVEL_TAWI,
-            ]),
-        };
+        return Arr::only(OrganizationalLeader::LEVELS, [$user->ownLevel()]);
     }
 
     private function validateLeader(Request $request, User $user): array

@@ -26,13 +26,14 @@ class OrganizationalLeaderPolicy
         return true;
     }
 
+    /** Only the owning level/unit manages its leaders; higher levels view only. */
     public function manageForUnit(User $user, string $level, ?Model $unit): bool
     {
         return match ($level) {
             OrganizationalLeader::LEVEL_NATIONAL => $user->isNational(),
-            OrganizationalLeader::LEVEL_DIOCESE => $unit instanceof Diocese && $user->coversDiocese($unit),
-            OrganizationalLeader::LEVEL_JIMBO => $unit instanceof Jimbo && $user->coversJimbo($unit),
-            OrganizationalLeader::LEVEL_TAWI => $unit instanceof Tawi && $user->coversTawi($unit),
+            OrganizationalLeader::LEVEL_DIOCESE => $unit instanceof Diocese && $user->ownsUnit($unit),
+            OrganizationalLeader::LEVEL_JIMBO => $unit instanceof Jimbo && $user->ownsUnit($unit),
+            OrganizationalLeader::LEVEL_TAWI => $unit instanceof Tawi && $user->ownsUnit($unit),
             default => false,
         };
     }

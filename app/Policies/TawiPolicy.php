@@ -23,9 +23,10 @@ class TawiPolicy
         return $user->coversTawi($tawi);
     }
 
+    /** Only the Tawi's own administrators edit its details; others view only. */
     public function update(User $user, Tawi $tawi): bool
     {
-        return $user->coversTawi($tawi);
+        return $user->ownsUnit($tawi);
     }
 
     public function toggleStatus(User $user, Tawi $tawi): bool
@@ -35,12 +36,12 @@ class TawiPolicy
 
     public function uploadDocument(User $user, Tawi $tawi): bool
     {
-        return $user->coversTawi($tawi);
+        return $user->ownsUnit($tawi);
     }
 
     public function removeDocument(User $user, Tawi $tawi): bool
     {
-        return $this->managesFromAbove($user, $tawi);
+        return $user->ownsUnit($tawi);
     }
 
     public function viewRecords(User $user, Tawi $tawi): bool

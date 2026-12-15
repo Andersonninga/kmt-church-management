@@ -52,6 +52,8 @@ class FinancialTransactionController extends Controller
 
     public function create(Request $request): View
     {
+        abort_unless($request->user()->recordsForOwnUnit(), 403, 'Miamala hurekodiwa na Jimbo au Tawi husika pekee. Ngazi yako inaweza kuona tu.');
+
         return view('finance.create', [
             'preselectedTawi' => $request->integer('tawi_id') ?: null,
             'preselectedJimbo' => $request->integer('jimbo_id') ?: null,
@@ -60,6 +62,8 @@ class FinancialTransactionController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($request->user()->recordsForOwnUnit(), 403, 'Miamala hurekodiwa na Jimbo au Tawi husika pekee. Ngazi yako inaweza kuona tu.');
+
         $data = $request->validate([
             'tawi_id' => ['nullable', 'integer'],
             'jimbo_id' => ['nullable', 'integer'],
@@ -75,12 +79,12 @@ class FinancialTransactionController extends Controller
         $jimbo = ! $tawi && ! empty($data['jimbo_id']) ? Jimbo::query()->find($data['jimbo_id']) : null;
 
         if ($tawi) {
-            if (! $tawi->is_active || ! $request->user()->coversTawi($tawi)) {
-                throw ValidationException::withMessages(['tawi_id' => 'Chagua Tawi linalotumika lililo ndani ya mamlaka yako.']);
+            if (! $tawi->is_active || ! $request->user()->ownsUnit($tawi)) {
+                throw ValidationException::withMessages(['tawi_id' => 'Unaweza kurekodi miamala ya Tawi lako mwenyewe tu (ngazi nyingine zinaona tu).']);
             }
         } elseif ($jimbo) {
-            if (! $jimbo->is_active || ! $request->user()->coversJimbo($jimbo)) {
-                throw ValidationException::withMessages(['jimbo_id' => 'Chagua Jimbo linalotumika lililo ndani ya mamlaka yako.']);
+            if (! $jimbo->is_active || ! $request->user()->ownsUnit($jimbo)) {
+                throw ValidationException::withMessages(['jimbo_id' => 'Unaweza kurekodi miamala ya Jimbo lako mwenyewe tu (ngazi nyingine zinaona tu).']);
             }
         } else {
             throw ValidationException::withMessages(['tawi_id' => 'Chagua Tawi au Jimbo (kama Jimbo halina Matawi) lililo ndani ya mamlaka yako.']);

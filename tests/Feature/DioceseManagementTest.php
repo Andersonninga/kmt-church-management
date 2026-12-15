@@ -93,8 +93,8 @@ class DioceseManagementTest extends TestCase
 
     public function test_code_cannot_be_changed_on_update(): void
     {
-        $admin = User::factory()->nationalAdmin()->create();
         $diocese = Diocese::factory()->create(['code' => 'KMT-DAY-005']);
+        $admin = User::factory()->dioceseAdmin($diocese)->create();
 
         $this->actingAs($admin)
             ->put(route('dioceses.update', $diocese), $this->payload(['code' => 'NEW-CODE']))
@@ -105,8 +105,8 @@ class DioceseManagementTest extends TestCase
 
     public function test_update_is_recorded_with_old_and_new_values(): void
     {
-        $admin = User::factory()->nationalAdmin()->create();
         $diocese = Diocese::factory()->create(['name' => 'Dayosisi ya Zamani', 'region' => 'Mara', 'district' => 'Musoma', 'registration_date' => '2020-01-01']);
+        $admin = User::factory()->dioceseAdmin($diocese)->create();
 
         $this->actingAs($admin)->put(route('dioceses.update', $diocese), $this->payload(['name' => 'Dayosisi Mpya', 'registration_date' => '2020-01-01']))
             ->assertRedirect(route('dioceses.show', $diocese));
@@ -123,7 +123,10 @@ class DioceseManagementTest extends TestCase
 
         $this->actingAs($dioceseAdmin)->get(route('dioceses.create'))->assertForbidden();
         $this->actingAs($dioceseAdmin)->post(route('dioceses.store'), $this->payload())->assertForbidden();
-        $this->actingAs($dioceseAdmin)->put(route('dioceses.update', $diocese), $this->payload())->assertForbidden();
+        // Diocese details are owned by the Diocese: Baraza Kuu can view but not edit
+        $national = User::factory()->nationalAdmin()->create();
+        $this->actingAs($national)->put(route('dioceses.update', $diocese), $this->payload())->assertForbidden();
+        $this->actingAs($national)->get(route('dioceses.show', $diocese))->assertOk();
         $this->assertSame(1, Diocese::query()->count());
     }
 

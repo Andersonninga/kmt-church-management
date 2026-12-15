@@ -26,13 +26,14 @@ class OrganizationalDepartmentPolicy
         return true;
     }
 
+    /** Only the owning level/unit manages its departments; higher levels view only. */
     public function manageForUnit(User $user, string $level, ?Model $unit): bool
     {
         return match ($level) {
             OrganizationalDepartment::LEVEL_NATIONAL => $user->isNational(),
-            OrganizationalDepartment::LEVEL_DIOCESE => $unit instanceof Diocese && $user->coversDiocese($unit),
-            OrganizationalDepartment::LEVEL_JIMBO => $unit instanceof Jimbo && $user->coversJimbo($unit),
-            OrganizationalDepartment::LEVEL_TAWI => $unit instanceof Tawi && $user->coversTawi($unit),
+            OrganizationalDepartment::LEVEL_DIOCESE => $unit instanceof Diocese && $user->ownsUnit($unit),
+            OrganizationalDepartment::LEVEL_JIMBO => $unit instanceof Jimbo && $user->ownsUnit($unit),
+            OrganizationalDepartment::LEVEL_TAWI => $unit instanceof Tawi && $user->ownsUnit($unit),
             default => false,
         };
     }

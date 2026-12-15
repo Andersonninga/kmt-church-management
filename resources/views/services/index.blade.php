@@ -23,7 +23,9 @@
             <input type="date" name="to" value="{{ request('to') }}" title="Hadi tarehe" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
             <div class="flex gap-2">
                 <button class="flex-1 rounded-md bg-slate-700 px-3 py-2 text-sm text-white">Chuja</button>
-                <a href="{{ route('services.create') }}" class="flex-1 rounded-md bg-sky-500 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-sky-600">+ Ibada</a>
+                @can('create', App\Models\ChurchService::class)
+                    <a href="{{ route('services.create') }}" class="flex-1 rounded-md bg-sky-500 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-sky-600">+ Ibada</a>
+                @endcan
             </div>
         </form>
     </x-card>

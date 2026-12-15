@@ -22,10 +22,10 @@ class JimboPolicy
         return $user->coversJimbo($jimbo);
     }
 
-    /** Parent-level (Diocese or national) administrators manage Jimbo details. */
+    /** Only the Jimbo's own administrators edit its details; others view only. */
     public function update(User $user, Jimbo $jimbo): bool
     {
-        return $this->managesFromAbove($user, $jimbo);
+        return $user->ownsUnit($jimbo);
     }
 
     public function toggleStatus(User $user, Jimbo $jimbo): bool
@@ -35,12 +35,12 @@ class JimboPolicy
 
     public function uploadDocument(User $user, Jimbo $jimbo): bool
     {
-        return $this->managesFromAbove($user, $jimbo);
+        return $user->ownsUnit($jimbo);
     }
 
     public function removeDocument(User $user, Jimbo $jimbo): bool
     {
-        return $this->managesFromAbove($user, $jimbo);
+        return $user->ownsUnit($jimbo);
     }
 
     public function createTawi(User $user, Jimbo $jimbo): bool

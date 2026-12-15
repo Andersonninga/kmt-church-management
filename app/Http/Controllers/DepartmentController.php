@@ -231,24 +231,10 @@ class DepartmentController extends Controller
         return back()->with('success', "Kiongozi \"{$name}\" ameondolewa.");
     }
 
-    /** @return array<string, string> */
+    /** Each level manages only its OWN departments. @return array<string, string> */
     private function allowedLevels(User $user): array
     {
-        return match ($user->role) {
-            UserRole::SuperAdmin, UserRole::NationalAdmin => OrganizationalDepartment::LEVELS,
-            UserRole::DioceseAdmin => Arr::only(OrganizationalDepartment::LEVELS, [
-                OrganizationalDepartment::LEVEL_DIOCESE,
-                OrganizationalDepartment::LEVEL_JIMBO,
-                OrganizationalDepartment::LEVEL_TAWI,
-            ]),
-            UserRole::JimboAdmin => Arr::only(OrganizationalDepartment::LEVELS, [
-                OrganizationalDepartment::LEVEL_JIMBO,
-                OrganizationalDepartment::LEVEL_TAWI,
-            ]),
-            UserRole::TawiAdmin => Arr::only(OrganizationalDepartment::LEVELS, [
-                OrganizationalDepartment::LEVEL_TAWI,
-            ]),
-        };
+        return Arr::only(OrganizationalDepartment::LEVELS, [$user->ownLevel()]);
     }
 
     private function validateDepartment(Request $request, User $user): array

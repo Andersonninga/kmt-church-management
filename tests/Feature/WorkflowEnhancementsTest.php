@@ -91,7 +91,7 @@ class WorkflowEnhancementsTest extends TestCase
         $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
         $file = UploadedFile::fake()->createWithContent('cheti.png', $pngBytes);
 
-        $this->actingAs($national)->post(route('documents.store', ['diocese', $d1->id]), [
+        $this->actingAs($user1)->post(route('documents.store', ['diocese', $d1->id]), [
             'document_type' => 'registration_certificate',
             'title' => 'Cheti cha Dayosisi',
             'document' => $file,

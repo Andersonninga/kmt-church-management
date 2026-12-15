@@ -89,7 +89,7 @@
                 <x-card title="Washirika wa Jimbo ({{ $stats['direct_members'] }})">
                     <x-slot:actions>
                         <a href="{{ route('members.index', ['jimbo_id' => $jimbo->id]) }}" class="text-xs text-sky-600 hover:underline">Wote →</a>
-                        @if ($jimbo->is_active)
+                        @if ($jimbo->is_active && auth()->user()->ownsUnit($jimbo))
                             <a href="{{ route('members.create', ['jimbo_id' => $jimbo->id]) }}" class="rounded-md bg-sky-500 px-2.5 py-1 text-xs font-semibold text-white">+ Mshirika</a>
                         @endif
                     </x-slot:actions>
@@ -108,7 +108,7 @@
                 <x-card title="Fedha za Jimbo (Salio: TZS {{ number_format($finance['balance'], 2) }})">
                     <x-slot:actions>
                         <a href="{{ route('finance.index', ['jimbo_id' => $jimbo->id]) }}" class="text-xs text-sky-600 hover:underline">Yote →</a>
-                        @if ($jimbo->is_active)
+                        @if ($jimbo->is_active && auth()->user()->ownsUnit($jimbo))
                             <a href="{{ route('finance.create', ['jimbo_id' => $jimbo->id]) }}" class="rounded-md bg-sky-500 px-2.5 py-1 text-xs font-semibold text-white">+ Muamala</a>
                         @endif
                     </x-slot:actions>

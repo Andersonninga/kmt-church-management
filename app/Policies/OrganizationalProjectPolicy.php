@@ -37,12 +37,9 @@ class OrganizationalProjectPolicy
     {
         return match ($level) {
             OrganizationalProject::LEVEL_NATIONAL => $user->isNational(),
-            OrganizationalProject::LEVEL_DIOCESE => $user->role === UserRole::DioceseAdmin
-                && $unit instanceof Diocese && User::sameId($user->diocese_id, $unit->id),
-            OrganizationalProject::LEVEL_JIMBO => $user->role === UserRole::JimboAdmin
-                && $unit instanceof Jimbo && User::sameId($user->jimbo_id, $unit->id),
-            OrganizationalProject::LEVEL_TAWI => $user->role === UserRole::TawiAdmin
-                && $unit instanceof Tawi && User::sameId($user->tawi_id, $unit->id),
+            OrganizationalProject::LEVEL_DIOCESE => $unit instanceof Diocese && $user->ownsUnit($unit),
+            OrganizationalProject::LEVEL_JIMBO => $unit instanceof Jimbo && $user->ownsUnit($unit),
+            OrganizationalProject::LEVEL_TAWI => $unit instanceof Tawi && $user->ownsUnit($unit),
             default => false,
         };
     }

@@ -244,6 +244,45 @@ class User extends Authenticatable
         return $this->canAssign($target->role, $target->assignedUnit());
     }
 
+    /**
+     * The level whose records this user may create/edit/delete
+     * ('national', 'diocese', 'jimbo', 'tawi'). Higher levels only VIEW
+     * records of lower levels.
+     */
+    public function ownLevel(): string
+    {
+        return match ($this->role) {
+            UserRole::DioceseAdmin => 'diocese',
+            UserRole::JimboAdmin => 'jimbo',
+            UserRole::TawiAdmin => 'tawi',
+            default => 'national',
+        };
+    }
+
+    /**
+     * Does this user OWN the unit (i.e. is an admin of exactly that unit)?
+     * A null unit means KMT Baraza Kuu (national) level.
+     */
+    public function ownsUnit(?Model $unit): bool
+    {
+        if ($unit === null) {
+            return $this->isNational();
+        }
+
+        return match (true) {
+            $unit instanceof Diocese => $this->role === UserRole::DioceseAdmin && self::sameId($this->diocese_id, $unit->getKey()),
+            $unit instanceof Jimbo => $this->role === UserRole::JimboAdmin && self::sameId($this->jimbo_id, $unit->getKey()),
+            $unit instanceof Tawi => $this->role === UserRole::TawiAdmin && self::sameId($this->tawi_id, $unit->getKey()),
+            default => false,
+        };
+    }
+
+    /** Jimbo/Tawi admins are the only ones who record members, finances and services. */
+    public function recordsForOwnUnit(): bool
+    {
+        return in_array($this->role, [UserRole::JimboAdmin, UserRole::TawiAdmin], true);
+    }
+
     public function isSameUnitLevel(User $other): bool
     {
         if ($this->isNational() && $other->isNational()) {

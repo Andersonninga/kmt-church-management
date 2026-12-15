@@ -13,7 +13,7 @@
                     <option value="expense" @selected(request('type') === 'expense')>Matumizi</option>
                 </select>
                 <button class="rounded-md bg-slate-700 px-4 py-2 text-sm text-white">Chuja</button>
-                <a href="{{ route('finance.create', array_filter(['tawi_id' => request('tawi_id')])) }}" class="rounded-md bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600">+ Rekodi Muamala</a>
+                @if (auth()->user()->recordsForOwnUnit())<a href="{{ route('finance.create', array_filter(['tawi_id' => request('tawi_id')])) }}" class="rounded-md bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600">+ Rekodi Muamala</a>@endif
             </div>
         </form>
     </x-card>

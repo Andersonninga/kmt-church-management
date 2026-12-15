@@ -75,14 +75,14 @@ class OrganizationalLeaderTest extends TestCase
             'is_active' => '1',
         ])->assertRedirect();
 
-        // Allowed: Jimbo leader within own Diocese
+        // Not allowed any more: Jimbo leader (owned and managed by the Jimbo itself)
         $this->actingAs($admin)->post(route('leaders.store'), [
             'level' => 'jimbo',
             'jimbo_id' => $ownJimbo->id,
             'full_name' => 'Mchungaji Kiongozi wa Jimbo',
             'title' => 'Mchungaji Kiongozi',
             'is_active' => '1',
-        ])->assertRedirect();
+        ])->assertSessionHasErrors('level');
 
         // Forbidden: KMT Baraza Kuu, other Diocese, other Jimbo
         $this->actingAs($admin)->post(route('leaders.store'), [
@@ -103,13 +103,13 @@ class OrganizationalLeaderTest extends TestCase
             'jimbo_id' => $otherJimbo->id,
             'full_name' => 'X',
             'title' => 'Y',
-        ])->assertForbidden();
+        ])->assertSessionHasErrors('level');
 
-        $this->assertSame(2, OrganizationalLeader::query()->count());
+        $this->assertSame(1, OrganizationalLeader::query()->count());
 
-        // Appears on Diocese and Jimbo show pages
+        // Appears on Diocese show page; Jimbo page is viewable (read-only)
         $this->actingAs($admin)->get(route('dioceses.show', $own))->assertOk()->assertSee('Katibu wa Dayosisi');
-        $this->actingAs($admin)->get(route('majimbo.show', $ownJimbo))->assertOk()->assertSee('Mchungaji Kiongozi wa Jimbo');
+        $this->actingAs($admin)->get(route('majimbo.show', $ownJimbo))->assertOk();
     }
 
     public function test_jimbo_admin_manages_own_jimbo_leaders_only(): void

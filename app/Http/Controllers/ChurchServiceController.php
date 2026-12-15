@@ -244,12 +244,13 @@ class ChurchServiceController extends Controller
         return Storage::disk(DocumentService::DISK)->download($photo->file_path, $photo->original_name);
     }
 
-    /** @return array<string, string> */
+    /** Each Jimbo/Tawi records only its OWN services. @return array<string, string> */
     private function allowedLevels(User $user): array
     {
         return match ($user->role) {
             UserRole::TawiAdmin => [ChurchService::LEVEL_TAWI => ChurchService::LEVELS[ChurchService::LEVEL_TAWI]],
-            default => ChurchService::LEVELS,
+            UserRole::JimboAdmin => [ChurchService::LEVEL_JIMBO => ChurchService::LEVELS[ChurchService::LEVEL_JIMBO]],
+            default => [],
         };
     }
 

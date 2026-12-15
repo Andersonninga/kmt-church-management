@@ -65,7 +65,7 @@
                 <x-card title="Washirika wa Karibuni">
                     <x-slot:actions>
                         <a href="{{ route('members.index', ['tawi_id' => $tawi->id]) }}" class="text-xs text-sky-600 hover:underline">Wote →</a>
-                        @if ($tawi->is_active)
+                        @if ($tawi->is_active && auth()->user()->ownsUnit($tawi))
                             <a href="{{ route('members.create', ['tawi_id' => $tawi->id]) }}" class="rounded-md bg-sky-500 px-3 py-1 text-xs font-semibold text-white">+ Sajili Mshirika</a>
                         @endif
                     </x-slot:actions>
@@ -90,7 +90,7 @@
                 <x-card title="Miamala ya Fedha ya Karibuni">
                     <x-slot:actions>
                         <a href="{{ route('finance.index', ['tawi_id' => $tawi->id]) }}" class="text-xs text-sky-600 hover:underline">Yote →</a>
-                        @if ($tawi->is_active)
+                        @if ($tawi->is_active && auth()->user()->ownsUnit($tawi))
                             <a href="{{ route('finance.create', ['tawi_id' => $tawi->id]) }}" class="rounded-md bg-sky-500 px-3 py-1 text-xs font-semibold text-white">+ Rekodi Muamala</a>
                         @endif
                     </x-slot:actions>

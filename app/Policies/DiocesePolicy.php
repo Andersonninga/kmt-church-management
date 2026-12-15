@@ -27,9 +27,10 @@ class DiocesePolicy
         return $user->isNational();
     }
 
+    /** Only the Diocese's own administrators edit its details; others view only. */
     public function update(User $user, Diocese $diocese): bool
     {
-        return $user->isNational();
+        return $user->ownsUnit($diocese);
     }
 
     public function toggleStatus(User $user, Diocese $diocese): bool
@@ -39,12 +40,12 @@ class DiocesePolicy
 
     public function uploadDocument(User $user, Diocese $diocese): bool
     {
-        return $user->isNational();
+        return $user->ownsUnit($diocese);
     }
 
     public function removeDocument(User $user, Diocese $diocese): bool
     {
-        return $user->isNational();
+        return $user->ownsUnit($diocese);
     }
 
     /** Register a new Jimbo under this Diocese. */
